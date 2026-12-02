@@ -1549,11 +1549,60 @@ Two rows for four controls instead of three, measured at 420px.
 
 ---
 
+## Two of the three rooms were not following the choice
+
+Going over the switch turned up something worse than the two clicks. The
+notes for 1.4.1 say the choice changes "the library, the popup and the welcome
+page". The library was true. The other two were not.
+
+**The popup applied a key nothing ever wrote.** `src/core/theme.ts` has
+`loadTheme`, `saveTheme` and `watchTheme` over extension storage, and the
+popup reads all three on open. Nothing in the extension has ever called
+`saveTheme`, so the stored value was always absent, which resolves to
+`system`. The popup followed the OS and nothing else, and no amount of choosing
+Dark anywhere could reach it.
+
+**The welcome page did not read it at all.** Its `main.tsx` imported the
+tokens and rendered. Two lines missing, and it was the one room of ours that
+stayed cream whatever you had chosen.
+
+So this is the fourth time a shipped claim has run ahead of the build, and the
+three before it were caught by reading the copy. This one was caught by asking
+what writes the key the popup reads. Worth keeping as a habit: for any
+preference, ask who writes it, not just who reads it.
+
+### The fix, and why there are two preferences
+
+**The popup is where the extension's choice gets set.** It is the only page of
+ours that is always one click away, so the switch goes in its title row, and
+writing it repaints the popup and the welcome page together through
+`watchTheme`.
+
+It is a *separate* preference from the web library's, and it has to be. The
+library's choice is `localStorage` on the library's origin; no extension API
+hands a web page's storage over, and inventing a bridge message to keep two
+theme keys in step would be plumbing for a preference. Two surfaces, two
+switches, each honest about itself, and Settings now says so in a sentence
+rather than leaving somebody to work out why their popup disagrees.
+
+**One copy of the logic.** `effectiveTheme`, `flipTheme` and
+`watchSystemTheme` moved to `src/core/showing.ts`, which is deliberately not
+`theme.ts`: that file reaches for extension storage through `#imports`, and the
+web library cannot import it at runtime. Arithmetic over `matchMedia` in one
+file, storage in two, and `src/ui/ThemeSwitch.tsx` draws the button for both
+homes with only the class name differing.
+
+`tests/popupTheme.test.tsx` renders the real popup and clicks the real button,
+including the case the old code could not have passed: a fresh install on a
+dark phone, where one click has to mean light.
+
+---
+
 ## Where it stands
 
 | | |
 | --- | --- |
-| Tests | 614 |
+| Tests | 619 |
 | What the product claims it can do | only what it does |
 | Needs a server, so cannot be built | an account (5), sync and what privacy means then (6), two devices disagreeing (21), everything above Free (11) |
 | Sync that does exist | through a folder you already keep in step, desktop Chrome, Edge and Brave only, and it merges by never deleting where 21 settled on the latest change winning |

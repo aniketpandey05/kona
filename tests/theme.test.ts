@@ -1,13 +1,14 @@
 /**
- * The library's one-click light/dark switch.
+ * The one-click light/dark switch, which both surfaces share.
  *
- * It used to take two: open Settings, then pick a chip. The switch in the
- * header is the whole of the change, and the case worth protecting is the one
- * a naive toggle gets wrong, which is `system`.
+ * It used to take two clicks in the library: open Settings, then pick a chip.
+ * The switch in the header, and the one in the popup, are the whole of it
+ * now. The case worth protecting is the one a naive toggle gets wrong, which
+ * is `system`.
  */
 import { describe, expect, it, vi, afterEach } from 'vitest';
 
-import { effectiveTheme, flipTheme } from '../app/src/theme';
+import { effectiveTheme, flipTheme } from '../src/core/showing';
 
 /** Pretend the device prefers dark, or does not. */
 function systemSays(dark: boolean): void {

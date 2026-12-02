@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { KonaMark } from '../../src/ui/KonaMark';
+import { ThemeSwitch } from '../../src/ui/ThemeSwitch';
 import { Passage } from '../../src/design/Passage';
 import { DEFAULT_PENS, penOf, pensInUse } from '../../src/core/pens';
 import {
@@ -29,14 +30,7 @@ import type { FolderSource } from '../../src/core/folder';
 import { About } from './About';
 import { bridgeVersion } from './bridge';
 import { canInstall, inOwnWindow, install, isApple, watchInstall } from './install';
-import {
-  applyTheme,
-  effectiveTheme,
-  flipTheme,
-  loadTheme,
-  saveTheme,
-  watchSystemTheme,
-} from './theme';
+import { applyTheme, loadTheme, saveTheme, watchSystemTheme } from './theme';
 import { Pens } from './Pens';
 import { usePictures } from './usePictures';
 import { Settings } from './Settings';
@@ -200,7 +194,6 @@ export function Library({
   // when the system does.
   const [, redrawForSystem] = useState(0);
   useEffect(() => watchSystemTheme(() => redrawForSystem((n) => n + 1)), []);
-  const showing = effectiveTheme(theme);
 
   const [version, setVersion] = useState<string | null>(null);
   useEffect(() => {
@@ -440,15 +433,7 @@ export function Library({
           third choice stays in Settings; this swaps the two that are not a
           preference about preferences.
         */}
-        <button
-          type="button"
-          class="lib-theme"
-          aria-label={showing === 'dark' ? 'Switch to light' : 'Switch to dark'}
-          title={showing === 'dark' ? 'Switch to light' : 'Switch to dark'}
-          onClick={() => setTheme(flipTheme(theme))}
-        >
-          {showing === 'dark' ? <SunIcon /> : <MoonIcon />}
-        </button>
+        <ThemeSwitch theme={theme} onTheme={setTheme} class="lib-theme" />
       </header>
 
       <div class="lib-body">
@@ -832,43 +817,6 @@ export function Library({
         </main>
       </div>
     </div>
-  );
-}
-
-/** The sun: what the switch offers when the dark paper is showing. */
-function SunIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      width="16"
-      height="16"
-      viewBox="0 0 16 16"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="1.6"
-      stroke-linecap="round"
-    >
-      <circle cx="8" cy="8" r="3.2" />
-      <path d="M8 1v1.6M8 13.4V15M1 8h1.6M13.4 8H15M3.1 3.1l1.1 1.1M11.8 11.8l1.1 1.1M12.9 3.1l-1.1 1.1M4.2 11.8l-1.1 1.1" />
-    </svg>
-  );
-}
-
-/** The moon: what it offers when the paper is light. */
-function MoonIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      width="16"
-      height="16"
-      viewBox="0 0 16 16"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="1.6"
-      stroke-linejoin="round"
-    >
-      <path d="M13.4 9.6A5.8 5.8 0 0 1 6.4 2.6a5.9 5.9 0 1 0 7 7Z" />
-    </svg>
   );
 }
 

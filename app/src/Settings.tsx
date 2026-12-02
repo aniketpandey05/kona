@@ -159,6 +159,12 @@ export function Settings({ marks, spaces, onChanged, sync, syncOnDemand, theme, 
 
       <section class="set-section">
         <h2>Appearance</h2>
+        <p class="set-quiet">
+          Light and dark are one click, from the switch in the header. This is
+          where you hand the choice back to your system. Kona's own pages, the
+          popup and the welcome page, keep their own choice, set from the
+          popup: a web page's storage is not something an extension can read.
+        </p>
         <div class="set-row">
           {(['system', 'light', 'dark'] as Theme[]).map((each) => (
             <button

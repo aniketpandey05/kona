@@ -2,7 +2,10 @@ import { browser } from '#imports';
 import { useEffect, useState } from 'preact/hooks';
 import type { RuntimeMessage } from '../../core/messages';
 import { loadPaused, savePaused } from '../../core/pause';
+import { loadTheme, saveTheme, type Theme } from '../../core/theme';
+import { watchSystemTheme } from '../../core/showing';
 import { KonaMark } from '../../ui/KonaMark';
+import { ThemeSwitch } from '../../ui/ThemeSwitch';
 
 /**
  * The popup, as 3e leaves it: **this site, and whether Kona may read it.**
@@ -44,6 +47,7 @@ export function Popup() {
   const [ready, setReady] = useState(false);
   const [allowed, setAllowed] = useState<string[]>([]);
   const [paused, setPaused] = useState(false);
+  const [theme, setTheme] = useState<Theme>('system');
 
   const refresh = async () => {
     setAllowed(((await send({ type: 'list-sites' })) as string[]) ?? []);
@@ -58,6 +62,7 @@ export function Popup() {
         setUrl(null);
       }
       setPaused(await loadPaused());
+      setTheme(await loadTheme());
       await refresh();
       setReady(true);
     })();
@@ -73,6 +78,25 @@ export function Popup() {
     await savePaused(next);
     setPaused(next);
   };
+
+  /**
+   * The popup is where this gets set, because it is the only page of Kona's
+   * own that is always one click away. `applyTheme` runs off the same key in
+   * `main.tsx`, so writing it repaints this window and the welcome page both.
+   *
+   * It is a separate preference from the web library's: that one is
+   * `localStorage` on another origin, and no extension API hands a web page's
+   * storage over. Two surfaces, two switches, each honest about itself.
+   */
+  const pickTheme = async (next: Theme) => {
+    await saveTheme(next);
+    setTheme(next);
+  };
+
+  // While the choice is to follow the system, the icon has to change when the
+  // system does.
+  const [, redrawForSystem] = useState(0);
+  useEffect(() => watchSystemTheme(() => redrawForSystem((n) => n + 1)), []);
 
   const hostname = url?.hostname ?? '';
   const supported = url?.protocol === 'https:' || url?.protocol === 'http:';
@@ -97,6 +121,7 @@ export function Popup() {
       <h1>
         <KonaMark size={24} />
         Kona
+        <ThemeSwitch theme={theme} onTheme={(next) => void pickTheme(next)} class="pop-theme" />
       </h1>
 
       {!ready ? (

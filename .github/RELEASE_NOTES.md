@@ -9,7 +9,7 @@ not special.
 ### Installing
 
 The attached files carry the version in their names, so this release's are
-`kona-1.4.6-chrome.zip` and so on; a later release attaches its own.
+`kona-1.4.7-chrome.zip` and so on; a later release attaches its own.
 
 Chrome, Edge and Brave: download the `-chrome` zip, unzip it, then
 `chrome://extensions`, turn on developer mode, and **Load unpacked** on the
@@ -22,6 +22,20 @@ extension's resources and still needs the Xcode wrap, which is described in
 Your library lives on the web at
 <https://aniketpandey05.github.io/kona/app/>, and on a free account nothing
 leaves the device it was marked on.
+
+### Fixed in 1.4.7
+
+**The popup and the welcome page follow your choice now.** 1.4.1 said they
+did. They did not: the popup read a setting that nothing in the extension
+could write, so it was always absent and always resolved to *match the
+system*, and the welcome page never read it at all. Both followed your
+operating system whatever you had chosen, and there was no way to tell from
+the outside that the setting was not reaching them.
+
+**The switch that sets it is in the popup**, one click, beside the name. It is
+a separate choice from the library's, because the library is a web page and no
+extension can read a web page's storage. Settings says which is which rather
+than leaving you to work out why the two disagree.
 
 ### Fixed in 1.4.6
 

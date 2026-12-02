@@ -20,6 +20,13 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '1.4.7',
+    notes: [
+      'The popup and the welcome page follow a light or dark choice at last. 1.4.1 said they did; the popup was reading a setting that nothing could write, and the welcome page was not reading it at all, so both followed your system whatever you had picked.',
+      'The switch that writes it is in the popup, one click, beside the name. It is separate from the library’s, because a web page’s storage is not something an extension can read, and Settings says so now.',
+    ],
+  },
+  {
     version: '1.4.6',
     notes: [
       'Light and dark are one click, from the library header, instead of two through Settings. Match the system stays in Settings, where a preference about preferences belongs.',

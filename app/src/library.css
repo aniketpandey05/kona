@@ -68,6 +68,11 @@
   background: var(--kona-paper-sunken);
 }
 
+.lib-theme:focus-visible {
+  outline: 2px solid var(--kona-accent);
+  outline-offset: 2px;
+}
+
 .lib-bars {
   display: none;
   flex-direction: column;
