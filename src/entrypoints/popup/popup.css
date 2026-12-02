@@ -92,6 +92,23 @@ body {
   opacity: 0;
 }
 
+/*
+ * What the switch is about, which on the site switch is the one piece of text
+ * in this window that is not Kona's own words.
+ *
+ * A flex item is as wide as its content unless it is told it may be narrower,
+ * and a hostname has no spaces to break at, so a long one ran straight through
+ * the card's right border and off the end of a 320px window:
+ * `a-fairly-long-subdomain.engineering.example.co.uk` was legible as far as
+ * `example.co` and then stopped. The permission is granted *for that name*, so
+ * the name is the last thing in here that may be cut off. It wraps now, and
+ * the card grows by a line to let it.
+ */
+.pop-what {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
 .pop-switch {
   position: relative;
   flex-shrink: 0;
@@ -138,38 +155,93 @@ body {
  * answer different questions, and reading them as one list invites the idea
  * that this one is also about this site.
  */
-.pop-pause {
-  /* The same rhythm as the section below it. They are two ruled sections in a
-     320px window and they were keeping different time, 24px of air above one
-     rule and 32px above the other. */
-  margin-top: var(--kona-space-16);
-  padding-top: var(--kona-space-16);
-  border-top: 1px solid var(--kona-paper-line);
-}
-
+/*
+ * Said once, for both of them. The rhythm is the thing being set here, and
+ * two sections keeping the same time should not be two rules that happen to
+ * agree: they were three identical declarations written out twice, which is
+ * how they came to disagree in the first place.
+ */
+.pop-pause,
 .pop-open {
   margin-top: var(--kona-space-16);
   padding-top: var(--kona-space-16);
   border-top: 1px solid var(--kona-paper-line);
 }
 
+/*
+ * The way out, and it is a door rather than a switch.
+ *
+ * It used to be a bordered box the same width, the same fill, the same border
+ * and the same corner as the two switch cards above it, 43px to their 42: a
+ * 320px window holding three identical boxes, only two of which are switches.
+ * The line saying what is behind it was stranded under the box and centred,
+ * while the other two hints sat left, so the window had three boxes and two
+ * text alignments.
+ *
+ * The hint belongs to the door, so it moved inside it, and the door is now
+ * the quietest control here: no border, no fill until you point at it. The
+ * subject of this window is the permission at the top. A door should look
+ * like a door, not like the thing it stands next to.
+ */
 .pop-library {
-  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--kona-space-12);
+  /* Out past the text by the width of its own padding, so the words line up
+     with the paragraph above them and the band you hover still has air around
+     them. Padded in place it indented 12px from everything else; unpadded, the
+     band ran flush against the letters. */
+  width: calc(100% + var(--kona-space-10) * 2);
+  margin: 0 calc(var(--kona-space-10) * -1);
   padding: var(--kona-space-10);
   font: inherit;
-  font-size: var(--kona-text-md);
-  font-weight: var(--kona-weight-medium);
+  text-align: left;
   color: var(--kona-paper-ink-heading);
-  background: var(--kona-paper-raised);
-  border: 1px solid var(--kona-paper-line-strong);
+  background: transparent;
+  border: 0;
   border-radius: var(--kona-radius-md);
   cursor: pointer;
+  transition: background 120ms ease;
 }
 
 .pop-library:hover {
   background: var(--kona-paper-sunken);
 }
 
-.pop-open-hint {
-  text-align: center;
+.pop-library:focus-visible {
+  outline: 2px solid var(--kona-accent);
+  outline-offset: 2px;
+}
+
+.pop-library-name {
+  font-size: var(--kona-text-md);
+  font-weight: var(--kona-weight-medium);
+}
+
+/* The same words as before, in the same place as the other two hints: under
+   the thing they are about, left, muted, small. */
+.pop-library-hint {
+  display: block;
+  margin-top: 1px;
+  font-size: var(--kona-text-sm);
+  font-weight: var(--kona-weight-normal);
+  color: var(--kona-paper-ink-muted);
+}
+
+/*
+ * Drawn rather than drawn in: the same two borders turned 45 degrees that the
+ * library's own dropdowns use, so the one arrow in this extension's chrome is
+ * made the one way.
+ */
+.pop-library::after {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-left: auto;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  border-radius: 1px;
+  opacity: 0.5;
+  transform: rotate(-45deg);
 }

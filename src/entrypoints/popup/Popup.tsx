@@ -137,7 +137,7 @@ export function Popup() {
         <label class="pop-toggle">
           <input type="checkbox" checked={on} onChange={() => void toggle()} />
           <span class="pop-switch" aria-hidden="true" />
-          <span>
+          <span class="pop-what">
             Highlight on <strong>{hostname}</strong>
           </span>
         </label>
@@ -157,7 +157,7 @@ export function Popup() {
           <label class="pop-toggle">
             <input type="checkbox" checked={!paused} onChange={() => void togglePause()} />
             <span class="pop-switch" aria-hidden="true" />
-            <span>Kona is {paused ? 'off' : 'on'}</span>
+            <span class="pop-what">Kona is {paused ? 'off' : 'on'}</span>
           </label>
           <p class="pop-hint">
             {paused
@@ -169,9 +169,14 @@ export function Popup() {
 
       {/*
         One way in, and it has to go through the background. A plain <a> here
-        navigates the popup itself, which is a 380px window. `open-library`
+        navigates the popup itself, which is a 320px window. `open-library`
         opens a real tab, or focuses the one already open, and since 3c the
         library is the web app, at an ordinary address.
+
+        What it says is inside the door, rather than in a paragraph beneath it:
+        the two switches above each have a line explaining them, and a third
+        line under a third box made this read as a list of three settings. It
+        is not a setting. It is the way to the highlights.
       */}
       <section class="pop-open">
         <button
@@ -181,9 +186,11 @@ export function Popup() {
             window.close();
           }}
         >
-          Library
+          <span>
+            <span class="pop-library-name">Library</span>
+            <span class="pop-library-hint">Your highlights and your spaces, in a tab.</span>
+          </span>
         </button>
-        <p class="pop-hint pop-open-hint">Your highlights and your spaces, in a tab.</p>
       </section>
     </main>
   );
