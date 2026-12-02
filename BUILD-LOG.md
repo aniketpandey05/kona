@@ -1506,11 +1506,54 @@ why.
 
 ---
 
+## One click to change the light
+
+> make the ui bettter rightnpow if i have to switch light to dark or dark to
+> lgiht i have to click 2 buttons also simplify ui experinece and make the ui
+> better
+
+**The switch is in the header now.** Light and dark used to be two of three
+chips under Appearance in Settings, so changing it was: open Settings, find
+the row, pick the chip, go back. Three of those four steps are the price of
+keeping the switch somewhere other than where you are.
+
+Settings keeps *Match the system*, because that one is a preference about
+preferences and belongs with them. The header holds the other two, as one
+button: a moon on light paper, a sun on dark.
+
+**What the button reads is what is on screen, not what is stored.** Those are
+different whenever the choice is to follow the system. Flipping the stored
+word would turn `system` into `dark` on a dark phone, which is a click that
+changes nothing at all, so `flipTheme` asks `effectiveTheme` what is actually
+showing and names the opposite of that. `tests/theme.test.ts` is six tests and
+that is the one it exists for.
+
+The choice had to move up out of Settings for the two to agree: it lives in
+`Library.tsx` and Settings takes it as a prop. A system change while *Match
+the system* is chosen redraws the icon too, through `watchSystemTheme`, since
+the switch has to keep telling the truth about a thing it does not control.
+
+### Two fewer things on an empty library
+
+**The filter row is gone until there is something to filter.** A library with
+nothing in it was showing *Colour, Site, When, Select* directly above the
+sentence saying there is nothing kept yet. They are shown once anything is
+shown, and also while a filter is on even if it matches nothing, so a search
+that empties the list keeps its own way out.
+
+**On a phone the switch shares the first row.** The header wraps when the
+search cannot have its width, and the switch comes after the search in the
+DOM, so it took a third row and sat there alone. The search is ordered last
+instead: the bars, the mark and the switch on row one, the search beneath.
+Two rows for four controls instead of three, measured at 420px.
+
+---
+
 ## Where it stands
 
 | | |
 | --- | --- |
-| Tests | 608 |
+| Tests | 614 |
 | What the product claims it can do | only what it does |
 | Needs a server, so cannot be built | an account (5), sync and what privacy means then (6), two devices disagreeing (21), everything above Free (11) |
 | Sync that does exist | through a folder you already keep in step, desktop Chrome, Edge and Brave only, and it merges by never deleting where 21 settled on the latest change winning |

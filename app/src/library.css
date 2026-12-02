@@ -38,6 +38,36 @@
   border-bottom: 1px solid var(--kona-paper-line-strong);
 }
 
+/*
+ * The light/dark switch, at the end of the header.
+ *
+ * It was three chips under Appearance in Settings, which is the right home
+ * for *Match the system* and the wrong one for the switch people actually
+ * make. Quiet until reached for: this is furniture, not a thing to look at.
+ */
+.lib-theme {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  color: var(--kona-paper-ink-muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--kona-radius-md);
+  cursor: pointer;
+  transition:
+    color 120ms ease,
+    background 120ms ease;
+}
+
+.lib-theme:hover {
+  color: var(--kona-paper-ink);
+  background: var(--kona-paper-sunken);
+}
+
 .lib-bars {
   display: none;
   flex-direction: column;
@@ -317,6 +347,18 @@
 @media (max-width: 839px) {
   .lib-bars {
     display: flex;
+  }
+
+  /*
+   * The search is the thing that wraps, not the switch.
+   *
+   * The header wraps once the search cannot have its 400px, and in DOM order
+   * the switch comes after it, so it took a third row and sat alone on it.
+   * Ordering the search last puts the bars, the mark and the switch on one
+   * row and the search under them, which is two rows for four controls.
+   */
+  .lib-search {
+    order: 1;
   }
 
   .lib-nav {

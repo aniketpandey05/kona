@@ -18,6 +18,7 @@ import { searchLibrary } from '../../src/core/search';
 import { countTags, sameTag } from '../../src/core/tags';
 import { siteLabel } from '../../src/core/sites';
 import type { Space } from '../../src/core/spaces';
+import type { Theme } from '../../src/core/theme';
 import type { Mark, PenId } from '../../src/core/types';
 import { browserFolders } from '../../src/core/folder';
 import { useFolderSync } from '../../src/ui/useFolderSync';
@@ -28,6 +29,14 @@ import type { FolderSource } from '../../src/core/folder';
 import { About } from './About';
 import { bridgeVersion } from './bridge';
 import { canInstall, inOwnWindow, install, isApple, watchInstall } from './install';
+import {
+  applyTheme,
+  effectiveTheme,
+  flipTheme,
+  loadTheme,
+  saveTheme,
+  watchSystemTheme,
+} from './theme';
 import { Pens } from './Pens';
 import { usePictures } from './usePictures';
 import { Settings } from './Settings';
@@ -178,6 +187,21 @@ export function Library({
 
   // Which extension is on this machine, for About. Null where there is none,
   // which is the ordinary case for anybody who has only opened the library.
+  /**
+   * The theme, held here rather than in Settings, because the switch is in the
+   * header now and both have to say the same thing.
+   */
+  const [theme, setTheme] = useState<Theme>(() => loadTheme());
+  useEffect(() => {
+    applyTheme(theme);
+    saveTheme(theme);
+  }, [theme]);
+  // While the choice is to follow the system, the button's icon has to change
+  // when the system does.
+  const [, redrawForSystem] = useState(0);
+  useEffect(() => watchSystemTheme(() => redrawForSystem((n) => n + 1)), []);
+  const showing = effectiveTheme(theme);
+
   const [version, setVersion] = useState<string | null>(null);
   useEffect(() => {
     void bridgeVersion().then(setVersion);
@@ -248,6 +272,18 @@ export function Library({
 
   // The pictures for the rows actually on screen (18), asked for one at a
   // time and then held.
+  /**
+   * Whether the row of filters is worth drawing.
+   *
+   * Same rule as 1d, which says nothing empty is drawn: a library with
+   * nothing in it has nothing to filter by colour, site or date, and nothing
+   * to select. It was showing four controls over the sentence explaining that
+   * there is nothing here yet.
+   *
+   * The second half is what stops it being a trap. If a *filter* is what made
+   * the list empty, the filters stay, or there is no way to undo the thing
+   * that hid everything.
+   */
   const pictures = usePictures(shown, source);
   const rows = goneForNow ? shown.filter((mark) => mark.id !== goneForNow.id) : shown;
 
@@ -258,6 +294,20 @@ export function Library({
 
   const filtered =
     query.trim() !== '' || colours.length > 0 || tag !== null || site !== null || when !== 'any';
+
+  /**
+   * Whether the row of filters is worth drawing.
+   *
+   * 1d's rule, that nothing empty is drawn: a library with nothing in it has
+   * nothing to filter by colour, site or date and nothing to select, and it
+   * was showing four controls directly above the sentence saying there is
+   * nothing here yet.
+   *
+   * `filtered` is the half that stops it being a trap. If a filter is what
+   * emptied the list, the controls stay, or there is no way to undo the thing
+   * that hid everything.
+   */
+  const worthFiltering = shown.length > 0 || filtered;
   const archivedCount = countArchived(marks ?? []);
 
   /**
@@ -380,6 +430,25 @@ export function Library({
             onInput={(event) => setQuery(event.currentTarget.value)}
           />
         </label>
+
+        {/*
+          One click, from wherever you are in the library.
+
+          It was three chips under Appearance in Settings, which is the right
+          home for *Match the system* and the wrong one for the switch people
+          actually make, which is this one and which they make at dusk. The
+          third choice stays in Settings; this swaps the two that are not a
+          preference about preferences.
+        */}
+        <button
+          type="button"
+          class="lib-theme"
+          aria-label={showing === 'dark' ? 'Switch to light' : 'Switch to dark'}
+          title={showing === 'dark' ? 'Switch to light' : 'Switch to dark'}
+          onClick={() => setTheme(flipTheme(theme))}
+        >
+          {showing === 'dark' ? <SunIcon /> : <MoonIcon />}
+        </button>
       </header>
 
       <div class="lib-body">
@@ -519,6 +588,8 @@ export function Library({
               onChanged={() => void reread()}
               sync={sync}
               syncOnDemand={syncOnDemand}
+              theme={theme}
+              onTheme={setTheme}
             />
           ) : inSpaces && source ? (
             <SpacesView
@@ -542,6 +613,7 @@ export function Library({
                 </p>
               </div>
 
+              {worthFiltering && (
               <div class="lib-chips">
                 <span class="lib-chip lib-chip--pens">
                   <span class="lib-chip-label">Colour</span>
@@ -603,6 +675,7 @@ export function Library({
                   Select
                 </button>
               </div>
+              )}
 
               {/* 10a: the wall at fifteen. Bring one back, or Pro, and no delete
               in this notice, because offering it here would teach people to
@@ -759,6 +832,43 @@ export function Library({
         </main>
       </div>
     </div>
+  );
+}
+
+/** The sun: what the switch offers when the dark paper is showing. */
+function SunIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      width="16"
+      height="16"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.6"
+      stroke-linecap="round"
+    >
+      <circle cx="8" cy="8" r="3.2" />
+      <path d="M8 1v1.6M8 13.4V15M1 8h1.6M13.4 8H15M3.1 3.1l1.1 1.1M11.8 11.8l1.1 1.1M12.9 3.1l-1.1 1.1M4.2 11.8l-1.1 1.1" />
+    </svg>
+  );
+}
+
+/** The moon: what it offers when the paper is light. */
+function MoonIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      width="16"
+      height="16"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.6"
+      stroke-linejoin="round"
+    >
+      <path d="M13.4 9.6A5.8 5.8 0 0 1 6.4 2.6a5.9 5.9 0 1 0 7 7Z" />
+    </svg>
   );
 }
 

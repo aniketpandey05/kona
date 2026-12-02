@@ -34,3 +34,43 @@ export function applyTheme(theme: Theme): void {
   if (theme === 'system') root.removeAttribute('data-theme');
   else root.dataset.theme = theme;
 }
+
+/**
+ * What is actually on screen, which is not the same as what was chosen.
+ *
+ * `system` is a choice to follow something else, so to offer a one-click
+ * switch the button has to know what that something else currently says.
+ */
+export function effectiveTheme(theme: Theme): 'light' | 'dark' {
+  if (theme !== 'system') return theme;
+  try {
+    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  } catch {
+    // No matchMedia is no preference, and light is what the stylesheet does
+    // without one.
+    return 'light';
+  }
+}
+
+/** Watch the system preference, for while the choice is to follow it. */
+export function watchSystemTheme(onChange: () => void): () => void {
+  try {
+    const query = window.matchMedia('(prefers-color-scheme: dark)');
+    query.addEventListener('change', onChange);
+    return () => query.removeEventListener('change', onChange);
+  } catch {
+    return () => undefined;
+  }
+}
+
+/**
+ * What one click should choose, given what is currently on screen.
+ *
+ * Flipping the stored choice would be wrong whenever the choice is `system`:
+ * on a dark phone, `system` → `dark` is a click that changes nothing. The
+ * switch is about what you are looking at, so it reads
+ * what is showing and names the opposite of that.
+ */
+export function flipTheme(theme: Theme): 'light' | 'dark' {
+  return effectiveTheme(theme) === 'dark' ? 'light' : 'dark';
+}

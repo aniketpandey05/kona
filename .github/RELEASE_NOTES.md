@@ -9,7 +9,7 @@ not special.
 ### Installing
 
 The attached files carry the version in their names, so this release's are
-`kona-1.4.5-chrome.zip` and so on; a later release attaches its own.
+`kona-1.4.6-chrome.zip` and so on; a later release attaches its own.
 
 Chrome, Edge and Brave: download the `-chrome` zip, unzip it, then
 `chrome://extensions`, turn on developer mode, and **Load unpacked** on the
@@ -22,6 +22,22 @@ extension's resources and still needs the Xcode wrap, which is described in
 Your library lives on the web at
 <https://aniketpandey05.github.io/kona/app/>, and on a free account nothing
 leaves the device it was marked on.
+
+### Fixed in 1.4.6
+
+**One click changes the light.** Light and dark were two of three chips under
+Appearance in Settings, so switching meant opening Settings, finding the row,
+picking the chip and coming back. There is a sun or a moon at the end of the
+library header now, and it is the whole of it. **Match the system** stays in
+Settings, because that one is a preference about preferences; and while it is
+chosen, the switch still shows what is actually on screen and still changes it
+in one press.
+
+**Nothing to filter, no filters.** An empty library was showing *Colour, Site,
+When* and *Select* directly above the sentence saying nothing is kept yet.
+They appear once there is something to show, and stay while a filter is on
+even if it matches nothing, so a search that empties the list keeps its own
+way out.
 
 ### Fixed in 1.4.5
 

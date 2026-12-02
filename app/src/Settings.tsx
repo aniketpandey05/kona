@@ -14,7 +14,6 @@ import {
   saveMe,
 } from './storage';
 import { loadScope } from './storage';
-import { applyTheme, loadTheme, saveTheme } from './theme';
 
 /**
  * Settings: what you keep, where it goes, and who you are.
@@ -50,18 +49,20 @@ interface Props {
   sync: FolderSyncControls;
   /** The desktop tray's "sync now", handed a function to call. */
   syncOnDemand?: (run: () => void) => void;
+  /**
+   * The theme, owned by the library because the switch is in its header now.
+   * Held in one place or the chips here and that button would disagree.
+   */
+  theme: Theme;
+  onTheme: (theme: Theme) => void;
 }
 
-export function Settings({ marks, spaces, onChanged, sync, syncOnDemand }: Props) {
-  const [theme, setTheme] = useState<Theme>('system');
+export function Settings({ marks, spaces, onChanged, sync, syncOnDemand, theme, onTheme }: Props) {
   const [name, setName] = useState('');
   const [said, setSaid] = useState<string | null>(null);
   const file = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    const stored = loadTheme();
-    setTheme(stored);
-    applyTheme(stored);
     setName(loadMe()?.name ?? '');
   }, []);
 
@@ -165,11 +166,7 @@ export function Settings({ marks, spaces, onChanged, sync, syncOnDemand }: Props
               type="button"
               class={each === theme ? 'lib-chip lib-chip--on' : 'lib-chip'}
               aria-pressed={each === theme}
-              onClick={() => {
-                setTheme(each);
-                saveTheme(each);
-                applyTheme(each);
-              }}
+              onClick={() => onTheme(each)}
             >
               {each === 'system' ? 'Match the system' : each === 'light' ? 'Light' : 'Dark'}
             </button>

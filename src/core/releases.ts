@@ -20,6 +20,13 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '1.4.6',
+    notes: [
+      'Light and dark are one click, from the library header, instead of two through Settings. Match the system stays in Settings, where a preference about preferences belongs.',
+      'An empty library no longer shows a row of filters above the sentence saying there is nothing to filter.',
+    ],
+  },
+  {
     version: '1.4.5',
     notes: [
       'Note keeps the colour you have been using. It always made the highlight in whichever pen sat first in your case, so nine blue highlights were followed by a yellow one the moment you had something to say.',
