@@ -55,8 +55,8 @@
 
 /**
  * The slab. Denser, because the panel is a strip beside an article rather than
- * a page of its own, and the words are the interface font rather than prose --
- * the library is where a passage is read back, the panel is where it is
+ * a page of its own, and the words are the interface font rather than prose.
+ * The library is where a passage is read back, the panel is where it is
  * checked. The note loses its background and keeps only the accent edge,
  * since a filled note on the slab reads as another card.
  */

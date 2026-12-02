@@ -55,8 +55,8 @@ export function watchPalette(onChange: (pens: PenId[]) => void): () => void {
  * The pen you marked with last.
  *
  * The bar's Note button has to make the highlight before it can open a note
- * on it, so it has to choose a colour, and it chose the first pen in the case
- * — which is yellow until somebody rearranges them. Mark nine things in blue
+ * on it, so it has to choose a colour, and it chose the first pen in the case,
+ * which is yellow until somebody rearranges them. Mark nine things in blue
  * and the tenth, the one you had something to say about, still came out
  * yellow.
  *

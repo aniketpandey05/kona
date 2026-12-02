@@ -12,8 +12,8 @@ import type { Mark, PenId, SiteId } from '../../src/core/types';
 /**
  * The page's half of the bridge (3c, 3i).
  *
- * The web app is where your highlights live, and on Free there is no sync --
- * so on the machine where the extension is installed, this is how the library
+ * The web app is where your highlights live, and on Free there is no sync, so
+ * on the machine where the extension is installed, this is how the library
  * sees what was marked. It is the price of there being one library instead of
  * two that can come to disagree.
  *

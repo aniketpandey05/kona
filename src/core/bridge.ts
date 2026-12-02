@@ -120,7 +120,7 @@ export type BridgeMessage =
  *   Kona and posting in arrives carrying their origin, not ours.
  * - `source` catches a *same-origin* one, which origin cannot see at all.
  *   Measured: a parent posting into a framed Kona page delivers an event whose
- *   `origin` is Kona's own, identical to `location.origin` -- and whose
+ *   `origin` is Kona's own, identical to `location.origin`, and whose
  *   `source` is the parent rather than the framed window. Only the source
  *   tells those apart.
  *
