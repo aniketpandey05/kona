@@ -2,9 +2,9 @@
  * The panel in the page: three resting states and the open strip.
  *
  * Decision 2 says what it shows, 2h says where it sits. Everything here is
- * token values: the slab's colours, the type scale, the two shadows -- so
- * that the panel and the library cannot drift apart again, which is the whole
- * of 3a.
+ * token values: the slab's colours, the type scale, the two shadows, so that
+ * the panel and the library cannot drift apart again, which is the whole of
+ * 3a.
  *
  * The frame around a passage lives here and the passage itself does not: that
  * is 3b, and `.kona-panel-card` is this screen's surroundings for the shared
@@ -113,7 +113,7 @@
 
 /**
  * 2h. Below 840px the strip becomes the sheet the phone already uses: 324 of
- * panel and 24 either side take 372, which would leave the article under 470 --
+ * panel and 24 either side take 372, which would leave the article under 470,
  * about as narrow as a column of prose stays readable.
  *
  * By width rather than by what the browser calls itself, so a half-width window
@@ -370,17 +370,41 @@
 
 /* With no space set there is no strip, only the quiet way to make one (2d). */
 .kona-going--none {
-  padding: 0 12px 11px;
+  padding: 0 12px 12px;
   margin: 0;
   background: transparent;
   border: 0;
 }
 
+/**
+ * The quiet way, now that it is quiet.
+ *
+ * The rule above has said "only the quiet way to make one" since 2d was
+ * written, and what it drew was a bordered button the full width of the
+ * panel, directly under the name and directly above the highlights: the
+ * second loudest thing in the window, and an offer of a feature standing in
+ * front of the thing you opened the panel to read. The panel on a page with
+ * no space set is "this page and nothing more", so the highlights come first
+ * and this is an aside about them. Same words, same place in the order, no
+ * box: a line of small muted text that underlines when you point at it.
+ *
+ * It starts on the same 12px as the cards below it, so the panel has one left
+ * edge rather than the card's and the button's.
+ */
 .kona-going-set {
-  width: 100%;
-  padding: 7px 10px;
+  width: auto;
+  padding: 0;
+  text-align: left;
   color: var(--kona-slab-ink-muted);
-  border-color: var(--kona-slab-control-line);
+  border: 0;
+  border-radius: 0;
+}
+
+.kona-going-set:hover,
+.kona-going-set:focus-visible {
+  color: var(--kona-slab-ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .kona-going--picking {

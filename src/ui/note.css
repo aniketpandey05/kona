@@ -107,16 +107,35 @@
   border-color: var(--kona-slab-ink-note);
 }
 
+/*
+ * The tag you have not typed yet, shaped like the ones you have.
+ *
+ * It was a borderless field at the end of the row, which works once there are
+ * pills beside it and says nothing at all on a highlight with no tags: the pad
+ * showed the words "Add a tag…" with no field under them, and whether that was
+ * a label, a heading or somewhere to type was anybody's guess. Dashed, in a
+ * pill, it is an empty tag waiting to be filled, next to the full ones.
+ *
+ * It no longer takes the rest of the row either. A field the width of the card
+ * for a word like "docker" was promising a sentence.
+ */
 .kona-note-tag-input {
-  flex: 1 1 110px;
+  flex: 0 1 120px;
   min-width: 0;
-  padding: 3px var(--kona-space-4);
+  padding: 3px var(--kona-space-8);
   font: inherit;
   font-size: var(--kona-text-xs);
   color: var(--kona-slab-ink);
   background: transparent;
-  border: 0;
+  border: 1px dashed var(--kona-slab-control-line);
+  border-radius: var(--kona-radius-pill);
   outline: none;
+}
+
+/* Typing in it makes it one of them. */
+.kona-note-tag-input:focus {
+  border-style: solid;
+  border-color: var(--kona-slab-ink-note);
 }
 
 .kona-note-tag-input::placeholder {
