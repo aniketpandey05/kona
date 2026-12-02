@@ -1598,11 +1598,93 @@ dark phone, where one click has to mean light.
 
 ---
 
+## The library, gone over as a design
+
+> make the ui professional and clean
+
+The one-click switch was a mechanism, and fixing a mechanism is not the same
+as looking at the screen. This is the looking, done with twelve real
+highlights in the library rather than against the empty state, because an
+empty list hides every problem a list has.
+
+### What the row was actually doing
+
+`.lib-row` was declared twice, three hundred lines apart. The first gave it
+padding and the hairline under it. The second, written later for the checkbox
+that appears while you are selecting, made it a flex container. Nobody meant
+the second to change the first, and it did: the line saying where a highlight
+came from stopped sitting under the words and became a column beside them,
+about 150px wide, while its own `padding-left: 24px` went on describing the
+layout it no longer had.
+
+What that looked like, measured rather than guessed: the line was 36px tall on
+one row, 66px on the next, depending on how long the domain was, with
+`Archive` and `Delete` wrapping to wherever there was room. Four ragged lines
+in the worst case.
+
+So: the passage and its line stack in a column of their own, the row is a flex
+container for the checkbox and nothing else, and the line is one line, with
+where it came from reading from the left and the two controls at the right
+end. Every one of them is now 24px, and the passage, the note and the line all
+start at the same x.
+
+**What I did not do.** The obvious way to quieten two controls on twelve rows
+is to reveal them on hover. There is a comment in this very stylesheet
+explaining why not, and it is right: 10 wants archive at least as easy to
+reach as delete, and a control revealed on hover is invisible at a glance on a
+desktop and absent altogether on a touch screen. They were never too loud.
+They were in the wrong place.
+
+### The rest of the pass
+
+**The dropdowns were borrowed from another program.** Site and When are
+`<select>` elements wearing the pill class, with no `appearance: none`, so
+they kept the platform's arrow and the platform's metrics while standing
+between the colours and Select. Flattened, and the chevron is drawn here, on a
+wrapper, in the page's own ink. All four controls are 34px now.
+
+**A note is an edge, not a fill.** The note's background was three values off
+the paper, so what it really contributed was a rounded right-hand corner that
+made it look like a disabled input. `passage.css` already made this call for
+the panel, in those words: a filled note there "reads as another card". It
+reads as one in the library too, now the row has a hairline of its own.
+
+**A tag is a filter, not a place.** Eight of them at the same size and weight
+as Highlights, Archived and Spaces made the sidebar read as eleven equal
+choices. Smaller and shorter.
+
+**A space is one object.** The reorder arrows and Delete sat outside the
+card's border, in the gap between one card and the next, aligned to nothing.
+The frame moved to the item that holds the card, and they are a footer inside
+it.
+
+**On a phone the line wraps instead of truncating.** It truncated by exactly
+one pixel at first, which cost "go" off "ago". Worse, the thing being cut on
+the row that had one was `page has changed`, which is 13's whole word to the
+reader about a highlight that has lost its landing. A second line costs less
+than a fact.
+
+### A test for the thing that caused it
+
+`tests/oneRulePerThing.test.ts` fails if a selector is declared twice in the
+same block. Not across blocks: the same selector at the top level and again
+inside the phone's media query is how responsive CSS is written, and keying
+only on the name made the check fire on eight innocent rules before it found
+anything real. Keyed on the block, it found two more of the same accident:
+`.lib-acct:hover` declared twice with identical contents, and `.lib-nav-foot`
+split across thirteen hundred lines, one half giving it the sidebar's footer
+and the other the positioning the account menu opens from. Both merged.
+
+This is the kind of defect that is invisible in a diff, because each rule is
+correct on its own. It is only visible on the screen, or from here.
+
+---
+
 ## Where it stands
 
 | | |
 | --- | --- |
-| Tests | 619 |
+| Tests | 622 |
 | What the product claims it can do | only what it does |
 | Needs a server, so cannot be built | an account (5), sync and what privacy means then (6), two devices disagreeing (21), everything above Free (11) |
 | Sync that does exist | through a folder you already keep in step, desktop Chrome, Edge and Brave only, and it merges by never deleting where 21 settled on the latest change winning |

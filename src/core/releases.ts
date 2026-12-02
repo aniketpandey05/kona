@@ -20,6 +20,16 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '1.4.8',
+    notes: [
+      'The library is tidier to read down. Where a highlight came from and when now sits on one line under the passage, in line with the words, instead of in a narrow column beside them where it wrapped to as many as four.',
+      'Archive and Delete sit at the end of that line rather than wherever the length of the site left room.',
+      'Site and When look like the things next to them: they were drawn by the browser rather than by Kona.',
+      'A note is marked by its edge now, not by a fill that was barely a shade off the paper.',
+      'A space is one object, with its ordering and Delete inside it instead of floating underneath.',
+    ],
+  },
+  {
     version: '1.4.7',
     notes: [
       'The popup and the welcome page follow a light or dark choice at last. 1.4.1 said they did; the popup was reading a setting that nothing could write, and the welcome page was not reading it at all, so both followed your system whatever you had picked.',

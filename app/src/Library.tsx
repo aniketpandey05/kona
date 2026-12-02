@@ -493,8 +493,8 @@ export function Library({
               type="button"
               class={
                 tag !== null && sameTag(tag, each)
-                  ? 'lib-nav-item lib-nav-item--on'
-                  : 'lib-nav-item'
+                  ? 'lib-nav-item lib-nav-item--tag lib-nav-item--on'
+                  : 'lib-nav-item lib-nav-item--tag'
               }
               key={each}
               aria-pressed={tag !== null && sameTag(tag, each)}
@@ -618,32 +618,42 @@ export function Library({
                   ))}
                 </span>
 
-                <select
-                  class="lib-chip"
-                  aria-label="Site"
-                  value={site ?? ''}
-                  onChange={(event) => setSite(event.currentTarget.value || null)}
-                >
-                  <option value="">Site</option>
-                  {sites.map(([label, count]) => (
-                    <option key={label} value={label}>
-                      {label} ({count})
-                    </option>
-                  ))}
-                </select>
+                {/* Wrapped, so the chevron can be drawn in the page's own ink
+                    rather than left to whatever the browser draws. A bare
+                    <select> wearing the pill class kept the platform's arrow
+                    and its own idea of height, which is why these two looked
+                    borrowed from another program while standing next to the
+                    colours and Select. */}
+                <span class="lib-drop">
+                  <select
+                    class="lib-chip lib-chip--drop"
+                    aria-label="Site"
+                    value={site ?? ''}
+                    onChange={(event) => setSite(event.currentTarget.value || null)}
+                  >
+                    <option value="">Site</option>
+                    {sites.map(([label, count]) => (
+                      <option key={label} value={label}>
+                        {label} ({count})
+                      </option>
+                    ))}
+                  </select>
+                </span>
 
-                <select
-                  class="lib-chip"
-                  aria-label="When"
-                  value={when}
-                  onChange={(event) => setWhen(event.currentTarget.value as When)}
-                >
-                  {(Object.keys(WHEN_LABEL) as When[]).map((each) => (
-                    <option key={each} value={each}>
-                      {WHEN_LABEL[each]}
-                    </option>
-                  ))}
-                </select>
+                <span class="lib-drop">
+                  <select
+                    class="lib-chip lib-chip--drop"
+                    aria-label="When"
+                    value={when}
+                    onChange={(event) => setWhen(event.currentTarget.value as When)}
+                  >
+                    {(Object.keys(WHEN_LABEL) as When[]).map((each) => (
+                      <option key={each} value={each}>
+                        {WHEN_LABEL[each]}
+                      </option>
+                    ))}
+                  </select>
+                </span>
                 <span class="lib-chips-gap" />
                 <button
                   type="button"
@@ -758,56 +768,79 @@ export function Library({
                           />
                         </label>
                       )}
-                      {/* The words are the link, rather than a link wrapped
-                          around the whole passage: a passage long enough to be
-                          folded needs a control of its own to open it out, and
-                          that control cannot live inside a link (19). */}
-                      <Passage
-                        color={mark.color}
-                        text={mark.label || mark.snapshot}
-                        note={mark.note}
-                        href={linkToMark(mark)}
-                        isPicture={!!mark.image}
-                        picture={pictures.get(mark.id)}
-                      />
-                      {/* The frame's own extras (3b): where it came from, and when.
-                      The domain is text and nothing is fetched for it, a
-                      favicon would tell that site you kept something. */}
-                      <p class="lib-row-where">
-                        {siteLabel(mark)} · {ago(mark.createdAt)}
-                        {/* Search spans everything, so a hit that is put away says
-                        so rather than being left out (10). */}
-                        {isArchived(mark) && <span class="lib-archived"> · archived</span>}
-                        {/* 13's other half. The library never visits the page,
-                        so this is what the page wrote down last time it was
-                        open, or what was true from the start for a passage
-                        kept out of a PDF (16). The link stays: an edited page
-                        is usually still the page you wanted. */}
-                        {mark.landing === 'lost' && (
-                          <span class="lib-lost" title="The passage is still yours: searchable, and in its spaces.">
-                            {' '}
-                            · page has changed
+                      {/* One column, so the passage and the line about it
+                          stack. They were flex siblings of the row itself,
+                          which put that line in a 150px gutter beside the
+                          words and let it wrap to four ragged lines, while its
+                          own padding-left was written for sitting underneath.
+                          Two layout intentions, and the later one won. */}
+                      <div class="lib-row-body">
+                        {/* The words are the link, rather than a link wrapped
+                            around the whole passage: a passage long enough to
+                            be folded needs a control of its own to open it
+                            out, and that control cannot live inside a link
+                            (19). */}
+                        <Passage
+                          color={mark.color}
+                          text={mark.label || mark.snapshot}
+                          note={mark.note}
+                          href={linkToMark(mark)}
+                          isPicture={!!mark.image}
+                          picture={pictures.get(mark.id)}
+                        />
+                        {/* The frame's own extras (3b): where it came from,
+                        and when. The domain is text and nothing is fetched for
+                        it, a favicon would tell that site you kept something. */}
+                        <p class="lib-row-where">
+                          <span class="lib-row-src">
+                            {siteLabel(mark)} · {ago(mark.createdAt)}
+                            {/* Search spans everything, so a hit that is put
+                            away says so rather than being left out (10). */}
+                            {isArchived(mark) && <span class="lib-archived"> · archived</span>}
+                            {/* 13's other half. The library never visits the
+                            page, so this is what the page wrote down last time
+                            it was open, or what was true from the start for a
+                            passage kept out of a PDF (16). The link stays: an
+                            edited page is usually still the page you wanted. */}
+                            {mark.landing === 'lost' && (
+                              <span
+                                class="lib-lost"
+                                title="The passage is still yours: searchable, and in its spaces."
+                              >
+                                {' '}
+                                · page has changed
+                              </span>
+                            )}
                           </span>
-                        )}
-                        <button
-                          type="button"
-                          class="lib-row-do"
-                          onClick={() => void apply([mark.id], !isArchived(mark))}
-                        >
-                          {isArchived(mark) ? 'Bring back' : 'Archive'}
-                        </button>
-                        {/* Quieter than Archive, deliberately: archive is what
-                            you want nine times out of ten, and this is the one
-                            that cannot be undone once the moment has passed. */}
-                        <button
-                          type="button"
-                          class="lib-row-delete"
-                          aria-label={`Delete ${mark.label || mark.snapshot}`}
-                          onClick={() => forget(mark)}
-                        >
-                          Delete
-                        </button>
-                      </p>
+                          {/* Quiet until the row is reached for. Archive and
+                              Delete on every row at once made a list of
+                              passages read as a list of controls, and Delete
+                              is not a thing to hold in front of somebody
+                              twelve times over. The space stays reserved, so
+                              nothing moves when they arrive. */}
+                          <span class="lib-row-acts">
+                            <button
+                              type="button"
+                              class="lib-row-do"
+                              onClick={() => void apply([mark.id], !isArchived(mark))}
+                            >
+                              {isArchived(mark) ? 'Bring back' : 'Archive'}
+                            </button>
+                            {/* Quieter than Archive, deliberately: archive is
+                                what you want nine times out of ten, and this
+                                is the one that cannot be undone once the
+                                moment has passed. */}
+                            <button
+                              type="button"
+                              class="lib-row-delete"
+                              aria-label={`Delete ${mark.label || mark.snapshot}`}
+                              onClick={() => forget(mark)}
+                            >
+                              Delete
+                            </button>
+                          </span>
+                        </p>
+                      </div>
                     </li>
                   ))}
                 </ul>

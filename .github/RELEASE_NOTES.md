@@ -9,7 +9,7 @@ not special.
 ### Installing
 
 The attached files carry the version in their names, so this release's are
-`kona-1.4.7-chrome.zip` and so on; a later release attaches its own.
+`kona-1.4.8-chrome.zip` and so on; a later release attaches its own.
 
 Chrome, Edge and Brave: download the `-chrome` zip, unzip it, then
 `chrome://extensions`, turn on developer mode, and **Load unpacked** on the
@@ -22,6 +22,28 @@ extension's resources and still needs the Xcode wrap, which is described in
 Your library lives on the web at
 <https://aniketpandey05.github.io/kona/app/>, and on a free account nothing
 leaves the device it was marked on.
+
+### Fixed in 1.4.8
+
+**The library reads as a list of passages again.** Where a highlight came from
+and when had drifted into a narrow column beside the words, where it wrapped
+to anywhere between two and four lines depending on how long the site's name
+was, and **Archive** and **Delete** wrapped with it. That line sits under the
+passage now, in line with the first word, as one line, with the two controls
+at its right-hand end.
+
+**Site and When were drawn by your browser rather than by Kona**, so they were
+a different height and a different shape from the colours on their left and
+**Select** on their right. All four match now.
+
+**A note is marked by its edge**, not by a fill that was a shade off the paper
+and gave it the rounded corner of a disabled text box.
+
+**A space is one object**, with its ordering arrows and **Delete** inside it,
+rather than loose in the gap underneath it.
+
+**On a phone, that line wraps rather than cutting itself short.** On a
+highlight whose page has changed, the words saying so were the part being cut.
 
 ### Fixed in 1.4.7
 

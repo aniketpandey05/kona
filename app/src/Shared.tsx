@@ -72,7 +72,7 @@ export function Shared({ payload }: { payload: SharedPayload }) {
 
           {kept && (
             <div class="lib-row">
-              <div>
+              <div class="lib-row-body">
                 <Passage color={kept.color} text={kept.label || kept.snapshot} note={kept.note} />
                 {kept.url && <p class="lib-row-where">{hostOf(kept.url)}</p>}
               </div>

@@ -192,7 +192,7 @@
 }
 
 .lib-nav-head {
-  margin: 18px 0 var(--kona-space-6);
+  margin: var(--kona-space-20) 0 var(--kona-space-6);
   padding: 0 var(--kona-space-12);
   font-size: var(--kona-text-xs);
   letter-spacing: var(--kona-tracking-caps);
@@ -200,8 +200,25 @@
   color: var(--kona-paper-ink-faint);
 }
 
+/*
+ * A tag is a filter, not a place.
+ *
+ * Highlights, Archived and Spaces are where your library is; tags are a way
+ * of narrowing it, and there can be any number of them. Drawn at the same
+ * size and weight as the three above, eight of them outweighed the whole
+ * navigation and the list read as eleven equal choices. Smaller and shorter,
+ * so the eye reaches the three first and the tags are there when wanted.
+ */
+.lib-nav-item--tag {
+  min-height: 30px;
+  font-size: var(--kona-text-sm);
+  color: var(--kona-paper-ink-muted);
+}
+
 /* 17a: the account row sits at the foot of the sidebar, quiet. */
 .lib-nav-foot {
+  /* Positioned, because the account menu opens from inside it. */
+  position: relative;
   margin-top: auto;
   padding-top: var(--kona-space-20);
   border-top: 1px solid var(--kona-paper-line);
@@ -267,6 +284,39 @@
   cursor: default;
 }
 
+/*
+ * The two dropdowns, made to match the things beside them.
+ *
+ * `appearance: none` is the whole point: without it a <select> keeps the
+ * platform's own arrow and its own metrics, so Site and When were a different
+ * height and a different shape from the colours on their left and Select on
+ * their right. The chevron is drawn here instead, on a wrapper, because a
+ * <select> cannot be relied on to render a pseudo-element of its own.
+ */
+.lib-drop {
+  position: relative;
+  display: inline-flex;
+}
+
+.lib-chip--drop {
+  appearance: none;
+  padding-right: 32px;
+}
+
+.lib-drop::after {
+  content: '';
+  position: absolute;
+  top: calc(50% - 4px);
+  right: 13px;
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid var(--kona-paper-ink-muted);
+  border-bottom: 1.5px solid var(--kona-paper-ink-muted);
+  transform: rotate(45deg);
+  /* The click belongs to the select underneath. */
+  pointer-events: none;
+}
+
 .lib-chip-label {
   color: var(--kona-paper-ink-note);
 }
@@ -294,21 +344,45 @@
 .lib-list {
   display: flex;
   flex-direction: column;
-  gap: 17px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-/* This screen's surroundings for the shared passage (3b). */
+/*
+ * This screen's surroundings for the shared passage (3b).
+ *
+ * One rule, where there were two that disagreed: the first gave the row
+ * padding and a rule under it, the second, further down the file, made it a
+ * flex container, which quietly pulled the line about the passage out from
+ * under the words and into a gutter beside them. The row is a flex container
+ * for one reason only, which is the checkbox that appears while you are
+ * selecting, so everything else goes in a column beside it.
+ *
+ * The separation is the padding and the hairline, not a gap as well: a gap
+ * put the line twice as far from the passage above it as from the one below,
+ * which is the wrong way round for reading down a list.
+ */
 .lib-row {
   box-sizing: border-box;
-  padding: 3px 2px 18px;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--kona-space-10);
+  padding: var(--kona-space-16) 2px;
   border-bottom: 1px solid var(--kona-paper-line);
+}
+
+.lib-row:first-child {
+  padding-top: var(--kona-space-4);
 }
 
 .lib-row:last-child {
   border-bottom: 0;
+}
+
+.lib-row-body {
+  flex-grow: 1;
+  min-width: 0;
 }
 
 /* The words are the link now (19), and they are still words: the row reads as
@@ -318,11 +392,66 @@
   color: var(--kona-paper-ink);
 }
 
+/*
+ * The note keeps its edge and loses its fill, which is the judgement the slab
+ * already made in `passage.css`: a filled note there "reads as another card".
+ * It reads as one here too, now that the row has a hairline of its own, and
+ * the fill was three values off the paper anyway, so what it actually
+ * contributed was a rounded right-hand corner that made a note look like a
+ * disabled input. The edge is the whole signal: this part is yours, the part
+ * above it is the page's.
+ */
+.lib-list .kona-passage,
+.sp-list .kona-passage {
+  --kona-passage-note-bg: transparent;
+  --kona-passage-note-radius: 0;
+  --kona-passage-note-pad: 0 0 0 var(--kona-space-12);
+}
+
+/*
+ * Where it came from, when, and what can be done about it: one line.
+ *
+ * Indented to clear the pen, so it starts under the first word rather than
+ * under the dot. The source reads from the left and the two controls sit at
+ * the right end of the same line, which is why this is a flex row: as inline
+ * text in a narrow column it wrapped to anywhere between two and four lines
+ * depending on the length of the domain.
+ */
 .lib-row-where {
-  margin: var(--kona-space-8) 0 0;
-  padding-left: 24px;
+  display: flex;
+  align-items: center;
+  gap: var(--kona-space-12);
+  min-height: 24px;
+  margin: var(--kona-space-6) 0 0;
+  padding-left: calc(var(--kona-passage-pen-size, 11px) + var(--kona-space-12));
   font-size: var(--kona-text-sm);
   color: var(--kona-paper-ink-muted);
+}
+
+.lib-row-src {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/*
+ * The two controls, at the right end of that same line.
+ *
+ * Not hidden until hover, which is the obvious way to quieten them and is
+ * ruled out further down this file for a good reason: 10 wants archive at
+ * least as easy to reach as delete, and a control revealed on hover is
+ * invisible at a glance on a desktop and absent altogether on a touch screen.
+ * They are quiet instead of hidden, which that rule already handles. What
+ * was wrong here was never their loudness but their position: inline in a
+ * 150px gutter, they wrapped to wherever the domain left room.
+ */
+.lib-row-acts {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--kona-space-4);
+  margin-left: auto;
 }
 
 .lib-none {
@@ -366,6 +495,30 @@
     order: 1;
   }
 
+  /*
+   * On a phone the source wraps instead of ending in an ellipsis.
+   *
+   * The gap first: it is only a minimum separation, since the controls are
+   * pushed to the right end regardless, and at 12 the longest domain
+   * overflowed its share by a single pixel. An ellipsis that eats "go" off
+   * "ago" to save one pixel is worse than the pixel.
+   *
+   * Truncating was wrong here for a better reason too. This line carries "page
+   * has changed", which is 13's whole word to the reader about a highlight
+   * that has lost its landing, and at this width that status was the part
+   * being cut off. A second line costs less than a fact. The controls stay
+   * pinned to the top right, so the row only grows when the words need it.
+   */
+  .lib-row-where {
+    align-items: flex-start;
+    gap: var(--kona-space-8);
+  }
+
+  .lib-row-src {
+    overflow: visible;
+    white-space: normal;
+  }
+
   .lib-nav {
     display: none;
     flex-basis: 100%;
@@ -388,16 +541,6 @@
 
 /* The nav rows are buttons now, since Highlights and Archived are two views of
    one list rather than two addresses. */
-.lib-nav-item {
-  width: 100%;
-  font: inherit;
-  font-size: var(--kona-text-base);
-  text-align: left;
-  background: transparent;
-  border: 0;
-  cursor: pointer;
-}
-
 .lib-chips-gap {
   flex-grow: 1;
 }
@@ -422,7 +565,6 @@
 .lib-wall-close,
 .lib-chosen-do,
 .lib-row-do {
-  margin-left: var(--kona-space-8);
   padding: 2px var(--kona-space-8);
   font: inherit;
   font-size: var(--kona-text-sm);
@@ -431,6 +573,11 @@
   border: 1px solid var(--kona-paper-line-strong);
   border-radius: var(--kona-radius-sm);
   cursor: pointer;
+}
+
+.lib-wall-close,
+.lib-chosen-do {
+  margin-left: var(--kona-space-8);
 }
 
 /**
@@ -464,17 +611,6 @@
   color: var(--kona-paper-ink-heading);
   background: var(--kona-paper-sunken);
   border-radius: var(--kona-radius-md);
-}
-
-.lib-row {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--kona-space-10);
-}
-
-.lib-row > :not(.lib-pick) {
-  flex-grow: 1;
-  min-width: 0;
 }
 
 .lib-pick {
@@ -590,23 +726,44 @@
   list-style: none;
 }
 
+/*
+ * One space, one object.
+ *
+ * The frame moved from the button to the item that holds it, so the arrows
+ * and Delete sit inside the space they act on instead of floating in the gap
+ * underneath it. They were outside the border, aligned to nothing, reading as
+ * three loose controls between one card and the next.
+ */
+.sp-list > li {
+  display: flex;
+  flex-direction: column;
+  background: var(--kona-paper-raised);
+  border: 1px solid var(--kona-paper-line-strong);
+  border-radius: var(--kona-radius-lg);
+  /* The footer's corners come from the frame, so it cannot square them off. */
+  overflow: hidden;
+}
+
+.sp-list > li:hover {
+  border-color: var(--kona-accent);
+}
+
 .sp-card {
   display: flex;
   flex-direction: column;
   gap: var(--kona-space-6);
+  flex-grow: 1;
   width: 100%;
-  height: 100%;
   padding: var(--kona-space-16);
   font: inherit;
   text-align: left;
-  background: var(--kona-paper-raised);
-  border: 1px solid var(--kona-paper-line-strong);
-  border-radius: var(--kona-radius-lg);
+  background: transparent;
+  border: 0;
   cursor: pointer;
 }
 
 .sp-card:hover {
-  border-color: var(--kona-accent);
+  background: var(--kona-paper-sunken);
 }
 
 .sp-card-name {
@@ -1098,10 +1255,6 @@
   background: var(--kona-paper-sunken);
 }
 
-.lib-acct:hover {
-  background: var(--kona-paper-sunken);
-}
-
 .lib-acct-face {
   flex-shrink: 0;
   display: inline-flex;
@@ -1186,13 +1339,19 @@
 }
 
 /* Spaces: the hand order, the delete, and the pages waiting to be read. */
+/* The card's footer: ordering on the left, the one destructive verb at the
+   far right, with a rule between it and the space it belongs to. */
 .sp-card-do {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--kona-space-6);
-  margin-top: var(--kona-space-6);
-  padding: 0 var(--kona-space-4);
+  padding: var(--kona-space-8) var(--kona-space-12);
+  border-top: 1px solid var(--kona-paper-line);
+}
+
+.sp-card-do > .lib-row-do {
+  margin-left: auto;
 }
 
 .sp-move {
@@ -1354,10 +1513,6 @@
   color: var(--kona-paper-ink-muted);
 }
 
-.lib-nav-foot {
-  position: relative;
-}
-
 .ab-list {
   margin: 0;
   padding-left: var(--kona-space-20);
@@ -1422,14 +1577,16 @@
 /* Delete, wherever archive is also offered: present, and quieter. Archive is
    what you want nine times out of ten, and this is the one that cannot be
    undone once the moment has passed (DEFINITIONS, Delete). */
+/* The gap belongs to the row the buttons sit in now, so this no longer
+   carries a margin of its own on top of it. */
 .lib-row-delete {
-  margin-left: var(--kona-space-8);
-  padding: 0;
+  padding: 2px var(--kona-space-6);
   font: inherit;
   font-size: var(--kona-text-sm);
   color: var(--kona-paper-ink-faint);
   background: transparent;
-  border: 0;
+  border: 1px solid transparent;
+  border-radius: var(--kona-radius-sm);
   cursor: pointer;
 }
 

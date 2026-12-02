@@ -366,7 +366,7 @@ function OneSpace({
         <ul class="lib-list">
           {held.map((mark) => (
             <li key={mark.id} class="lib-row">
-              <div>
+              <div class="lib-row-body">
                 <Passage
                   color={mark.color}
                   text={mark.label || mark.snapshot}
@@ -374,14 +374,18 @@ function OneSpace({
                   href={linkToMark(mark)}
                 />
                 <p class="lib-row-where">
-                  {siteLabel(mark)}
-                  {mark.landing === 'lost' && <span class="lib-lost"> · page has changed</span>}
+                  <span class="lib-row-src">
+                    {siteLabel(mark)}
+                    {mark.landing === 'lost' && <span class="lib-lost"> · page has changed</span>}
+                  </span>
                   {/* The gentlest of the three verbs, and so the easiest to
                       reach: out of this space, still in the library, still in
                       every other space (20). */}
-                  <button type="button" class="lib-row-do" onClick={() => void takeOut(mark.id)}>
-                    Remove from this space
-                  </button>
+                  <span class="lib-row-acts">
+                    <button type="button" class="lib-row-do" onClick={() => void takeOut(mark.id)}>
+                      Remove from this space
+                    </button>
+                  </span>
                 </p>
               </div>
             </li>
