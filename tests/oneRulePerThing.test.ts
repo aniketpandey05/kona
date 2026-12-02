@@ -1,9 +1,9 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, relative, resolve, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /**
- * One rule per thing, in the library's stylesheet.
+ * One rule per thing, in every stylesheet Kona has.
  *
  * This exists because of what a design pass found. `.lib-row` was declared
  * twice, a few hundred lines apart: the first gave the row its padding and the
@@ -17,20 +17,40 @@ import { describe, expect, it } from 'vitest';
  * on its own and the first looks correct on its own. It is only visible on
  * screen, or from here.
  *
+ * It started on the library's stylesheet alone, which was where the damage
+ * was. Pointed at the other thirteen it found the same accident on the landing
+ * page: `.get .act` was told to push itself to the bottom of a card in one
+ * place and to be a wrapping flex row in another, 200 lines apart, and what
+ * the download buttons actually did was the sum nobody wrote.
+ *
  * A repeated selector is sometimes deliberate, and the allowed list below is
  * where saying so goes. Everything else is the same accident waiting again.
  */
-const CSS = resolve(process.cwd(), 'app/src/library.css');
+const ROOT = resolve(process.cwd());
+const SKIP = new Set(['node_modules', '.output', '.git', 'dist']);
 
 /**
- * Selectors that are repeated on purpose.
+ * Selectors that are repeated on purpose, by the file they are in.
  *
  * `.lib-row-do` is the case: it is grouped with its cousins for the shape they
  * share, then given its own quiet colouring, and the comment above that second
  * rule argues for it. Grouped selectors are read as a group here, so this
  * names the single-selector rule that follows one.
  */
-const ON_PURPOSE = new Set(['.lib-row-do']);
+const ON_PURPOSE = new Set(['app/src/library.css | .lib-row-do']);
+
+/** Every stylesheet in the project, the ones nobody wrote excepted. */
+function stylesheets(dir = ROOT): string[] {
+  const found: string[] = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name.startsWith('.') && entry.name !== '.github') continue;
+    if (SKIP.has(entry.name)) continue;
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) found.push(...stylesheets(path));
+    else if (entry.name.endsWith('.css')) found.push(path);
+  }
+  return found;
+}
 
 /**
  * Every selector that heads a rule, said together with the block it is in.
@@ -67,13 +87,29 @@ function selectorsIn(css: string): string[] {
   return found;
 }
 
-describe("the library's stylesheet", () => {
+describe('every stylesheet', () => {
+  const files = stylesheets();
+
+  it('is actually being read, all of it', () => {
+    // A walk that quietly finds nothing would make the check below pass while
+    // checking nothing, which is the one way this file could lie.
+    const names = files.map((f) => relative(ROOT, f).split(sep).join('/'));
+    expect(names).toContain('app/src/library.css');
+    expect(names).toContain('src/ui/panel.css');
+    expect(names).toContain('site/src/site.css');
+    expect(names.length).toBeGreaterThan(10);
+  });
+
   it('decides each selector in exactly one place', () => {
-    const seen = new Set<string>();
     const twice: string[] = [];
-    for (const selector of selectorsIn(readFileSync(CSS, 'utf8'))) {
-      if (seen.has(selector) && !ON_PURPOSE.has(selector)) twice.push(selector);
-      seen.add(selector);
+    for (const file of files) {
+      const where = relative(ROOT, file).split(sep).join('/');
+      const seen = new Set<string>();
+      for (const selector of selectorsIn(readFileSync(file, 'utf8'))) {
+        const key = `${where} | ${selector}`;
+        if (seen.has(selector) && !ON_PURPOSE.has(key)) twice.push(key);
+        seen.add(selector);
+      }
     }
     expect(twice).toEqual([]);
   });

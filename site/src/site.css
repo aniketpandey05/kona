@@ -12,6 +12,8 @@
      #ea580c as link text on white is the same; this clears 4.5:1 both ways. */
   --accent: #c2410c;
   --accent-fg: #ffffff;
+  /* The marker drawn across the headline, painted by `.hl` further down. */
+  --hl: rgba(250, 204, 21, 0.5);
   color-scheme: light;
 }
 
@@ -26,6 +28,7 @@
     --hover: rgba(255, 255, 255, 0.06);
     --accent: #fb923c;
     --accent-fg: #1b1205;
+    --hl: rgba(250, 204, 21, 0.26);
     color-scheme: dark;
   }
 }
@@ -40,6 +43,7 @@
   --hover: rgba(255, 255, 255, 0.06);
   --accent: #fb923c;
   --accent-fg: #1b1205;
+  --hl: rgba(250, 204, 21, 0.26);
   color-scheme: dark;
 }
 
@@ -528,21 +532,13 @@ section {
    The product, demonstrated in the first line somebody reads: a marker drawn
    across the words rather than a screenshot of one. It paints itself on load
    because that is what the extension does, and holds still for anybody who
-   has asked for less movement. */
+   has asked for less movement.
 
-:root {
-  --hl: rgba(250, 204, 21, 0.5);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    --hl: rgba(250, 204, 21, 0.26);
-  }
-}
-
-:root[data-theme='dark'] {
-  --hl: rgba(250, 204, 21, 0.26);
-}
+   Its colour is `--hl`, with the rest of the theme at the top of this file.
+   It used to be declared down here, next to the rule that uses it, which read
+   well and meant this page had two places that said what a theme is: three
+   more `:root` blocks mirroring the three above them, so a fourth token added
+   the same way would have made nine. A token belongs with the tokens. */
 
 .hl {
   color: inherit;
@@ -612,16 +608,27 @@ section {
   color: var(--muted);
 }
 
-/* Pushes the action to the bottom, so a row of cards lines up however much
-   text each of them carries. */
+/*
+ * Pushes the action to the bottom, so a row of cards lines up however much
+ * text each of them carries, and stacks the one or two links it holds.
+ *
+ * Said in one place, because it used to be said in two. This rule had the
+ * bottom-pushing; another 200 lines down made the same box a wrapping flex
+ * row, `align-items: center`, which reads as buttons side by side and is not
+ * what happened: they stacked anyway, because they were separately told to be
+ * 100% wide, so a row that cannot fit two items is a column with a row gap.
+ * The layout was the sum of two rules that disagreed about what this is. It
+ * is a column of full-width links, and now it says so once.
+ */
 .get .act {
+  display: grid;
+  gap: 8px;
   margin-top: auto;
   padding-top: 4px;
 }
 
 .get .primary,
 .get .ghost {
-  width: 100%;
   min-height: 40px;
   font-size: 14.5px;
 }
@@ -812,11 +819,4 @@ section {
   margin-top: -6px;
   font-size: 13px;
   color: var(--muted);
-}
-
-.get .act {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
 }
