@@ -74,6 +74,31 @@ export interface NoteCardState {
 }
 
 /**
+ * What is left of a tapped highlight once you have selected something.
+ *
+ * Two bars were being drawn at once, on top of each other. Tapping a highlight
+ * opens its bar (10c); selecting text opens the selection bar; and nothing
+ * closed the first when the second arrived, so selecting a passage you had
+ * already highlighted, or clicking one and then dragging a selection, put a
+ * `Delete / pen / Note` bar and a `four pens / Note` bar in the same place,
+ * 2px apart, both at the maximum z-index. Measured on a triple-click: 257px
+ * of bar from x=335 and 185px from x=496, overlapping for 96 of them, with
+ * the word *Note* on screen twice.
+ *
+ * The selection is the newer intention, so it wins and the bar closes.
+ *
+ * The note pad is left where it is, which in practice it never needs, since
+ * any mousedown outside it saves what was typed and closes it (Note.tsx)
+ * before a selection can be captured at all. It is here so that this is not
+ * the code that drops a draft if a selection ever arrives by some other
+ * route: a pad is something somebody is in the middle of writing, and a bar
+ * is not.
+ */
+export function cardAfterSelecting(card: NoteCardState | null): NoteCardState | null {
+  return card?.focusNote ? card : null;
+}
+
+/**
  * The space new highlights are going into, as the panel needs to say it.
  *
  * 2e: the panel always says where highlights are going, in words, whenever a
@@ -963,6 +988,7 @@ export class KonaController {
         left: rect.left + rect.width / 2,
         streaming: this.adapter.isStreaming(message),
       },
+      card: cardAfterSelecting(this.state.card),
     });
   };
 
