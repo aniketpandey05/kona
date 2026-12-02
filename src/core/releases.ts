@@ -20,6 +20,16 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '1.4.9',
+    notes: [
+      'Selecting a passage you had already highlighted drew two bars on top of each other, 2px apart, with Note on screen twice and a Delete between them. One bar now, the one for what you have just selected.',
+      'The popup shows the whole site name. A long one ran through the edge of the card and off the end of the window, which is the one name in there you are being asked to allow.',
+      'Library in the popup is a way out rather than a third switch: it was a box the same size, shape and colour as the two above it.',
+      'The panel offers a space in a line of small text instead of a button the width of the panel, so the highlights you opened it for come first.',
+      'A tag you have not typed yet looks like the tags you have, rather than like a label with nothing to type into.',
+    ],
+  },
+  {
     version: '1.4.8',
     notes: [
       'The library is tidier to read down. Where a highlight came from and when now sits on one line under the passage, in line with the words, instead of in a narrow column beside them where it wrapped to as many as four.',

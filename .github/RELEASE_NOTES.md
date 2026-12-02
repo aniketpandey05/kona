@@ -9,7 +9,7 @@ not special.
 ### Installing
 
 The attached files carry the version in their names, so this release's are
-`kona-1.4.8-chrome.zip` and so on; a later release attaches its own.
+`kona-1.4.9-chrome.zip` and so on; a later release attaches its own.
 
 Chrome, Edge and Brave: download the `-chrome` zip, unzip it, then
 `chrome://extensions`, turn on developer mode, and **Load unpacked** on the
@@ -22,6 +22,35 @@ extension's resources and still needs the Xcode wrap, which is described in
 Your library lives on the web at
 <https://aniketpandey05.github.io/kona/app/>, and on a free account nothing
 leaves the device it was marked on.
+
+### Fixed in 1.4.9
+
+**Two bars, on top of each other.** Select a passage you had already
+highlighted, or click one and then drag a selection, and Kona drew the bar for
+the highlight under the cursor and the bar for the new selection in the same
+place, two pixels apart and overlapping for a third of their width: one
+mangled control with **Note** on it twice and a **Delete** in the middle. The
+selection is what you just did, so that is the bar you get, and the other one
+closes.
+
+**The popup shows the whole site name.** A long hostname ran through the right
+edge of the card and off the end of a 320px window, legible as far as
+`example.co` and then gone. That name is the one thing in the popup you are
+being asked to allow, so it is the last thing that may be cut off; the card
+grows by a line instead.
+
+**Library, in the popup, is a way out rather than a third switch.** It was a
+box of the same width, fill, border and corner as the two switches above it,
+and the line saying what is behind it sat centred underneath while the other
+two hints sat left. It is a quiet row now, with its own line inside it.
+
+**The panel's highlights come before its offer of a space.** "Put highlights
+in a space" was a bordered button the full width of the panel, directly above
+the list, although the rule drawing it has said *only the quiet way to make
+one* since it was written. Same words, same place, no box.
+
+**A tag you have not typed yet looks like a tag.** On a highlight with no
+tags, the note card showed the words *Add a tag…* with nothing around them.
 
 ### Fixed in 1.4.8
 

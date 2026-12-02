@@ -1680,11 +1680,115 @@ correct on its own. It is only visible on the screen, or from here.
 
 ---
 
+## The surfaces over somebody else's page
+
+> Keep going
+
+The library had been gone over, so this is the other three: the popup, the
+panel, and the note card. Looking at them in a real browser with real
+highlights in them, the way the library pass was done, turned up something
+that is not a design problem at all.
+
+### Two bars, in the same place
+
+Select a passage you have already highlighted, and Kona draws two bars on top
+of each other. Measured: 257px of bar from x=335, 185px from x=496,
+overlapping for 96 of them, 2px apart vertically, both at `z-index:
+2147483647`. What the reader gets is a single mangled control with **Note** on
+it twice and a **Delete** between them.
+
+It needs one gesture on anything already marked. A triple-click: the first
+click lands on a highlight with nothing selected, which opens that
+highlight's bar (10c), and the selection that follows opens the selection bar.
+Nothing closed the first. A click and then a drag does it too.
+
+`panel.css` already knew there were two bars and said so in a comment about
+`:has()`: *the selection bar before it, the bar for a highlight you tapped
+after it*. It knew they could both exist. Nothing anywhere said they could not
+both be on screen.
+
+Both states are true at that moment, so hiding one in the view would be a lie
+about which. The selection is the newer intention and wins, and
+`cardAfterSelecting` is where that is said, with `tests/twoBars.test.ts` on
+it.
+
+The note card is left alone there, and the comment I first wrote said why: it
+holds a draft. That reason was wrong. `Note.tsx` already saves on any
+mousedown outside the card, deliberately, with its own comment about losing a
+sentence being the worst small failure the screen has, so the pad closes
+itself before a selection can ever be captured. The guard stays as the belt to
+that braces; the comment now says that rather than claiming work it does not
+do.
+
+### The popup
+
+**A long site name ran off the end of the window.** `a-fairly-long-subdomain.engineering.example.co.uk`
+was legible as far as `example.co`, through the card's right border and past
+the window's padding. A flex item is as wide as its content unless told
+otherwise and a hostname has nowhere to break, so the fix is `min-width: 0`
+and a word break. The permission is granted *for that name*: it is the last
+text in that window that may be cut off.
+
+**Three boxes, two of them switches.** The Library button was the same width,
+fill, border and corner as the two switch cards above it, 43px to their 42,
+and the line saying what is behind it was centred under the box while the
+other two hints sat left: three boxes and two text alignments in a 320px
+window. The hint moved inside the button and the button lost its box. The
+subject of the popup is the permission at the top; a door should look like a
+door.
+
+While I was in there, `.pop-pause` and `.pop-open` were two rules with three
+identical declarations, which is how they had come to disagree about the
+rhythm in the first place. One rule.
+
+### The panel
+
+**"Put highlights in a space" was a button the width of the panel**, directly
+under the name and directly above the list, although the rule that draws it
+has said *only the quiet way to make one* (2d) since it was written. An offer
+of a feature standing in front of the thing you opened the panel to read. The
+words and the position are unchanged; the box is gone, and it starts on the
+same 12px as the cards so the panel has one left edge.
+
+**A tag you have not typed yet now looks like one.** On a highlight with no
+tags the note card showed *Add a tag…* with nothing around it, and whether
+that was a label, a heading or somewhere to type was anybody's guess. A dashed
+pill beside the solid ones reads as the empty slot it is.
+
+### The same test, pointed at the rest of them
+
+`tests/oneRulePerThing.test.ts` had been reading the library's stylesheet
+alone, because that was where the damage was. Pointed at all fourteen, it
+found the same accident on the landing page: `.get .act` was told to push
+itself to the bottom of a download card in one place and to be a wrapping flex
+row 200 lines down. What the buttons actually did was the sum nobody wrote,
+and they stacked only because they were separately told to be 100% wide, so a
+row that cannot fit two items is a column with a row gap. Said once now, as a
+grid, and every button is in the same place to the pixel.
+
+It also found `--hl` declaring a theme in a second place: three `:root` blocks
+mirroring the three at the top of the file, to add one colour. A token belongs
+with the tokens.
+
+The walk has a test of its own asserting it reads more than ten files and
+names three of them, because a sweep that quietly finds nothing would pass
+while checking nothing.
+
+### And the dashes
+
+Six left, in comments rather than in anything a reader sees: `panel.css` twice,
+then `bridge.ts`, `palette.ts`, `passage.css` and the app's own `bridge.ts`.
+Four had escaped an earlier sweep by sitting at the end of a line, where a
+search for a dash with a space on either side does not reach. The two font
+licences keep theirs, because they are not mine to edit.
+
+---
+
 ## Where it stands
 
 | | |
 | --- | --- |
-| Tests | 622 |
+| Tests | 626 |
 | What the product claims it can do | only what it does |
 | Needs a server, so cannot be built | an account (5), sync and what privacy means then (6), two devices disagreeing (21), everything above Free (11) |
 | Sync that does exist | through a folder you already keep in step, desktop Chrome, Edge and Brave only, and it merges by never deleting where 21 settled on the latest change winning |
