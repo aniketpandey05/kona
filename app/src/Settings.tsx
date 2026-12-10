@@ -5,18 +5,12 @@ import type { Space } from '../../src/core/spaces';
 import type { Theme } from '../../src/core/theme';
 import type { Mark } from '../../src/core/types';
 import type { FolderSyncControls } from '../../src/ui/useFolderSync';
-import {
-  identityForBackup,
-  importMarks,
-  importSpaces,
-  loadMe,
-  restoreIdentity,
-  saveMe,
-} from './storage';
+import { canInstall, inOwnWindow, install, isApple, watchInstall } from './install';
+import { importMarks, importSpaces } from './storage';
 import { loadScope } from './storage';
 
 /**
- * Settings: what you keep, where it goes, and who you are.
+ * Settings: what you keep, and where it goes.
  *
  * **Export is the part that matters most, and 6 is why.** If the server cannot
  * read your library, and you lose every device and the recovery phrase, then
@@ -44,7 +38,7 @@ interface Props {
    *
    * Not made here: the hook runs a pass on a timer and allows one at a time,
    * so a second copy would mean two passes writing what the other had not
-   * read. The account row needs the same state to say that a sync stopped.
+   * read. The Settings row in the nav needs the same state to be able to say
    */
   sync: FolderSyncControls;
   /** The desktop tray's "sync now", handed a function to call. */
@@ -55,16 +49,27 @@ interface Props {
    */
   theme: Theme;
   onTheme: (theme: Theme) => void;
+  /** Whether the extension is on this machine, which decides one offer. */
+  extension: boolean;
 }
 
-export function Settings({ marks, spaces, onChanged, sync, syncOnDemand, theme, onTheme }: Props) {
-  const [name, setName] = useState('');
+export function Settings({
+  marks,
+  spaces,
+  onChanged,
+  sync,
+  syncOnDemand,
+  theme,
+  onTheme,
+  extension,
+}: Props) {
   const [said, setSaid] = useState<string | null>(null);
   const file = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    setName(loadMe()?.name ?? '');
-  }, []);
+  // 24: the browser only lets you offer this where it has said you may,
+  // and it withdraws the offer the moment it is taken.
+  const [offered, setOffered] = useState(canInstall());
+  useEffect(() => watchInstall(() => setOffered(canInstall())), []);
+  const inApp = inOwnWindow();
 
   const say = (message: string) => {
     setSaid(message);
@@ -84,7 +89,7 @@ export function Settings({ marks, spaces, onChanged, sync, syncOnDemand, theme, 
 
   const exportBackup = () =>
     download(
-      createBackup(marks, spaces, identityForBackup() ?? undefined),
+      createBackup(marks, spaces),
       `kona-${today}.json`,
       'application/json',
     );
@@ -100,7 +105,6 @@ export function Settings({ marks, spaces, onChanged, sync, syncOnDemand, theme, 
       const backup = readBackup(await chosen.text());
       const marksIn = await importMarks(backup.marks);
       const spacesIn = await importSpaces(backup.spaces ?? []);
-      if (backup.identity) restoreIdentity(backup.identity);
       const parts = [];
       if (marksIn.added) parts.push(`${marksIn.added} highlights`);
       if (spacesIn.added) parts.push(`${spacesIn.added} spaces`);
@@ -117,7 +121,7 @@ export function Settings({ marks, spaces, onChanged, sync, syncOnDemand, theme, 
     <>
       <div class="lib-head">
         <h1>Settings</h1>
-        <p>What you keep, where it goes, and who you are.</p>
+        <p>What you keep, and where it goes.</p>
       </div>
 
       {said && (
@@ -180,35 +184,47 @@ export function Settings({ marks, spaces, onChanged, sync, syncOnDemand, theme, 
         </div>
       </section>
 
-      <section class="set-section">
-        <h2>Your name</h2>
-        <p class="set-quiet">
-          Only used to mark who gathered what inside a shared space. It never
-          leaves this device on its own.
-        </p>
-        <div class="set-row">
-          <input
-            class="set-input"
-            type="text"
-            value={name}
-            placeholder="Nobody yet"
-            onInput={(event) => setName(event.currentTarget.value)}
-          />
-          <button
-            type="button"
-            class="sp-undo"
-            onClick={() => {
-              void saveMe(name).then(() => {
-                say('Saved.');
-                // The account row at the foot of the nav shows this name.
-                onChanged();
-              });
-            }}
-          >
-            Save
-          </button>
-        </div>
-      </section>
+      {/* 24 keeps this an offer in one place rather than a banner, and the
+          place used to be the account menu. With that gone, here: the
+          screen that is already about what you keep and where it goes. It
+          still disappears once taken, because the browser withdraws it.
+
+          The whole section goes when there is nothing to offer, which is
+          the ordinary case for anybody already installed and extended. */}
+      {(!inApp || !extension) && (
+        <section class="set-section">
+          <h2>Kona where you read</h2>
+          {!inApp && offered && (
+            <>
+              <p class="set-quiet">
+                Its own window and a dock icon, instead of a tab to find.
+              </p>
+              <div class="set-row">
+                <button type="button" class="sp-undo" onClick={() => void install()}>
+                  Install Kona
+                </button>
+              </div>
+            </>
+          )}
+          {!inApp && !offered && isApple() && (
+            <p class="set-quiet">
+              Put Kona on your home screen: tap Share, then Add to Home
+              Screen. It opens like an app, works offline, and text can be
+              shared straight into it.
+            </p>
+          )}
+          {!extension && (
+            <p class="set-quiet">
+              Only the extension can highlight, and this library reads what it
+              keeps.{' '}
+              <a href="https://aniketpandey05.github.io/kona/" target="_blank" rel="noopener">
+                Get the extension
+              </a>
+              .
+            </p>
+          )}
+        </section>
+      )}
 
       <FolderSync onChanged={onChanged} say={say} sync={sync} syncOnDemand={syncOnDemand} />
     </>

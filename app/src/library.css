@@ -1218,115 +1218,6 @@
   text-decoration: underline;
 }
 
-/* ── The account row (17a) ──────────────────────────────────────────────────
-   Where signing in, your account, settings and saving a copy live. Quiet
-   almost always: the earlier version gave it four states and three of them
-   were furniture. Only the fourth earned its place, because 23 allows no
-   notifications and a sync that stopped has no other route to you. The row is
-   quiet the rest of the time precisely so it is believed when it is not. */
-.lib-acct {
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  gap: var(--kona-space-10);
-  width: 100%;
-  min-height: 48px;
-  margin-top: var(--kona-space-2);
-  /* The same inset as the nav items above it, which it was two pixels short
-     of, enough to stagger the left edge of a column nobody would be able to
-     say was wrong but everybody would see. */
-  padding: var(--kona-space-8) var(--kona-space-12);
-  /* It never said any of these, so it wore the browser's own button: the
-     default grey, the default border and the default font, in the one row
-     that is supposed to be the quietest thing in the nav. Light paper hid
-     most of it. Dark did not, which is how it was found. */
-  font: inherit;
-  font-size: var(--kona-text-base);
-  color: var(--kona-paper-ink-note);
-  text-align: left;
-  background: transparent;
-  border: 0;
-  cursor: pointer;
-  text-decoration: none;
-  border-radius: var(--kona-radius-md);
-}
-
-.lib-acct:hover {
-  background: var(--kona-paper-sunken);
-}
-
-.lib-acct-face {
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  font-size: var(--kona-text-xs);
-  font-weight: var(--kona-weight-semibold);
-  color: var(--kona-accent-fill-ink);
-  background: var(--kona-paper-ink-note);
-  border-radius: 50%;
-}
-
-/*
- * No name yet.
- *
- * It was a dashed outline, on the reasoning that an empty ring is better than
- * the initials of nobody. The reasoning holds and the dashes did not: at 28px
- * a dashed ring reads as something still loading, and on dark paper it reads
- * as a spinner that never finishes. A quiet filled disc says the same thing
- * and says it calmly.
- */
-.lib-acct-face[data-empty] {
-  background: var(--kona-paper-sunken);
-  box-shadow: inset 0 0 0 1px var(--kona-paper-line-strong);
-}
-
-/*
- * One line, always.
- *
- * The label wrapped onto a second line in a nav narrow enough to need it,
- * which pushed the row past its 48px and left the disc floating against the
- * first line of two. A row this quiet should not be the tallest thing in the
- * nav.
- */
-.lib-acct-who {
-  flex-grow: 1;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--kona-paper-ink-heading);
-}
-
-.lib-acct-who,
-.lib-acct-trouble,
-.lib-acct-quiet {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* The one time it speaks. Amber, and it says what to expect rather than what
-   went wrong, because the second line is the part you can act on. */
-.lib-acct--trouble {
-  background: var(--kona-paper-note);
-  box-shadow: inset 0 0 0 1px var(--kona-paper-note-edge);
-}
-
-.lib-acct-trouble {
-  display: block;
-  font-weight: var(--kona-weight-medium);
-  color: var(--kona-accent-link-hover);
-}
-
-.lib-acct-quiet {
-  display: block;
-  margin-top: 1px;
-  font-size: var(--kona-text-sm);
-  font-weight: var(--kona-weight-normal);
-  color: var(--kona-paper-ink-muted);
-}
-
 /**
  * A highlight that has lost its landing (13), said in the library.
  *
@@ -1441,78 +1332,6 @@
   opacity: 0.72;
 }
 
-/* The account row opened (17a): what is about you, rather than about what you
-   kept. It sits above the row, because the row is at the foot of the nav. */
-.lib-menu {
-  position: absolute;
-  right: var(--kona-space-8);
-  bottom: 58px;
-  left: var(--kona-space-8);
-  z-index: 3;
-  padding: var(--kona-space-6);
-  background: var(--kona-paper-raised);
-  border: 1px solid var(--kona-paper-line-strong);
-  border-radius: var(--kona-radius-lg);
-  box-shadow: var(--kona-shadow-pill);
-}
-
-.lib-menu-who {
-  margin: 0;
-  padding: var(--kona-space-8) var(--kona-space-10) var(--kona-space-4);
-  font-size: var(--kona-text-sm);
-  color: var(--kona-paper-ink-muted);
-}
-
-.lib-menu-trouble {
-  margin: 0 0 var(--kona-space-4);
-  padding: 0 var(--kona-space-10);
-  font-size: var(--kona-text-sm);
-  color: var(--kona-accent-link-hover);
-}
-
-/*
- * Under the name in the account menu: that there is no account, and why.
- *
- * A name in this row, and the words "signed in" under it, both imply an
- * account standing behind them. There is none, so it says so here rather
- * than letting the row imply otherwise (5, 17a).
- */
-.lib-menu-none {
-  margin: 0 0 var(--kona-space-6);
-  padding: 0 var(--kona-space-10);
-  font-size: var(--kona-text-xs);
-  line-height: 1.45;
-  color: var(--kona-paper-ink-muted);
-}
-
-.lib-menu-item {
-  display: block;
-  width: 100%;
-  padding: var(--kona-space-8) var(--kona-space-10);
-  font: inherit;
-  font-size: var(--kona-text-base);
-  text-align: left;
-  color: var(--kona-paper-ink-heading);
-  text-decoration: none;
-  background: transparent;
-  border: 0;
-  border-radius: var(--kona-radius-sm);
-  cursor: pointer;
-}
-
-.lib-menu-item:hover {
-  background: var(--kona-paper-sunken);
-}
-
-/* One line, never a feature list: selling a window harder than this would be
-   overselling it. */
-.lib-menu-why {
-  display: block;
-  margin-top: 1px;
-  font-size: var(--kona-text-sm);
-  color: var(--kona-paper-ink-muted);
-}
-
 .ab-list {
   margin: 0;
   padding-left: var(--kona-space-20);
@@ -1606,15 +1425,17 @@
   background: var(--kona-accent-fill);
 }
 
-/* The one line Safari gets instead of a button, since it fires no install
-   event and has no API for one (24). It is not a control and does not
-   pretend to be. */
-.lib-menu-item--said {
-  margin: 0;
-  cursor: default;
-  color: var(--kona-paper-ink-note);
-}
 
-.lib-menu-item--said:hover {
-  background: transparent;
+/* A sync that stopped, said under the Settings row (23).
+
+   Kona has no notifications at all, so this is the only route a stopped sync
+   has to you, and the only thing in the library allowed to speak up without
+   being asked. Amber rather than red: nothing has been lost, a folder has
+   stopped being written, and the library in front of you is still right. */
+.lib-nav-trouble {
+  margin: calc(var(--kona-space-4) * -1) 0 var(--kona-space-4);
+  padding: 0 var(--kona-space-12);
+  font-size: var(--kona-text-sm);
+  line-height: var(--kona-leading-normal);
+  color: var(--kona-accent-link);
 }

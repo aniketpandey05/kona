@@ -24,12 +24,11 @@ import type { Mark, PenId } from '../../src/core/types';
 import { browserFolders } from '../../src/core/folder';
 import { useFolderSync } from '../../src/ui/useFolderSync';
 import { createBackup } from '../../src/core/backup';
-import { identityForBackup, loadMe, syncStore } from './storage';
+import { syncStore } from './storage';
 import { openLibrary, type LibrarySource } from './source';
 import type { FolderSource } from '../../src/core/folder';
 import { About } from './About';
 import { bridgeVersion } from './bridge';
-import { canInstall, inOwnWindow, install, isApple, watchInstall } from './install';
 import { applyTheme, loadTheme, saveTheme, watchSystemTheme } from './theme';
 import { Pens } from './Pens';
 import { usePictures } from './usePictures';
@@ -118,9 +117,7 @@ export function Library({
   const [query, setQuery] = useState('');
   const [colours, setColours] = useState<PenId[]>([]);
   const [pens, setPens] = useState<PenId[]>([...DEFAULT_PENS]);
-  const [me, setMe] = useState('');
   const [tag, setTag] = useState<string | null>(null);
-  const [menuAt, setMenuAt] = useState(false);
   /** A highlight whose delete has not been written yet, while undo is offered. */
   const [goneForNow, setGoneForNow] = useState<Mark | null>(null);
   const [asking, setAsking] = useState(false);
@@ -175,8 +172,6 @@ export function Library({
         : null;
 
   useEffect(() => {
-    setMe(loadMe()?.name ?? '');
-    setMenuAt(false);
   }, [route]);
 
   // Which extension is on this machine, for About. Null where there is none,
@@ -321,9 +316,6 @@ export function Library({
     setMarks(found);
     setSpaces(spacesFound);
     setPens(pensFound);
-    // Cheap, and it keeps the account row in step when the name is saved on
-    // the settings screen without leaving it.
-    setMe(loadMe()?.name ?? '');
   };
 
   const reread = async () => {
@@ -514,50 +506,36 @@ export function Library({
               <PensIcon />
               Pens <span class="lib-nav-count">{pens.length}</span>
             </a>
-            {/* 17a: the account row, where signing in, your account, settings
-                and saving a copy all live. Quiet almost always, and the one
-                thing in Kona allowed to speak up, because 23 allows no
-                notifications and a sync that stopped has no other route to
-                you.
+            {/* What used to be here was an account row: a circle with your
+                initials, a name, and a menu. There has never been anywhere to
+                sign in, so the menu had to open with a paragraph explaining
+                that it was not what it looked like. A control that needs a
+                paragraph saying it is not what it looks like is the wrong
+                control, so both it and the name behind it are gone.
 
-                It said "Reading this device" before, which is the version the
-                board rejected by name: a state you cannot act on, that never
-                changes, sitting where the one message that matters has to be
-                believed. */}
-            <button
-              type="button"
-              class={trouble ? 'lib-acct lib-acct--trouble' : 'lib-acct'}
-              aria-expanded={menuAt}
-              aria-haspopup="menu"
-              onClick={() => setMenuAt((open) => !open)}
+                The two places that menu held are rows like every other row in
+                this nav, and the things it did, saving a copy and the offers
+                of 24, are in Settings, which is where what-you-keep lives. */}
+            <a
+              class={inSettings ? 'lib-nav-item lib-nav-item--on' : 'lib-nav-item'}
+              aria-current={inSettings ? 'page' : undefined}
+              href="#/settings"
             >
-              <span class="lib-acct-face" aria-hidden="true" data-empty={me ? undefined : 'yes'}>
-                {initials(me)}
-              </span>
-              {trouble ? (
-                <span class="lib-acct-who">
-                  <span class="lib-acct-trouble">{trouble}</span>
-                  <span class="lib-acct-quiet">This machine only, for now</span>
-                </span>
-              ) : (
-                // Shorter than it was. "Your name and your backups" is the
-                // right description and one word too long for the width it
-                // has, so it wrapped and took the row's height with it.
-                <span class="lib-acct-who">{me || 'Your name and backups'}</span>
-              )}
-            </button>
-            {menuAt && (
-              <AccountMenu
-                me={me}
-                trouble={trouble}
-                extension={source?.kind === 'extension'}
-                onClose={() => setMenuAt(false)}
-                onBackup={() => {
-                  setMenuAt(false);
-                  downloadBackup(marks ?? [], spaces);
-                }}
-              />
-            )}
+              Settings
+            </a>
+            {/* 23 allows no notifications, so a sync that stopped has no route
+                to you but the chrome of the library. It is said directly under
+                the one row that leads to the controls which fix it, rather than
+                on the row, because the sentence is a sentence and the row is a
+                single line with a hit area to keep. */}
+            {trouble && <p class="lib-nav-trouble">{trouble}</p>}
+            <a
+              class={inAbout ? 'lib-nav-item lib-nav-item--on' : 'lib-nav-item'}
+              aria-current={inAbout ? 'page' : undefined}
+              href="#/about"
+            >
+              What&rsquo;s new
+            </a>
           </div>
         </nav>
 
@@ -575,6 +553,7 @@ export function Library({
               syncOnDemand={syncOnDemand}
               theme={theme}
               onTheme={setTheme}
+              extension={source?.kind === 'extension'}
             />
           ) : inSpaces && source ? (
             <SpacesView
@@ -890,159 +869,3 @@ function PensIcon() {
   );
 }
 
-/**
- * Two letters for the face in the account row.
- *
- * A dashed empty circle when there is no name, which is the board's signed-out
- * state: something to act on rather than a state you cannot change.
- */
-function initials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return '';
-  const first = parts[0]![0] ?? '';
-  const last = parts.length > 1 ? (parts[parts.length - 1]![0] ?? '') : '';
-  return `${first}${last}`.toUpperCase();
-}
-
-/**
- * The account row, opened (17a, 24).
- *
- * It holds what is about *you* rather than about what you kept: saving a copy
- * of everything first, because 14 makes it the only backup that exists;
- * settings; what's new; and the two offers that are only worth making when
- * they are not already true, which is how neither of them nags.
- *
- * There is no signing in yet and nothing to sign out of, so neither is here.
- * The board's signed-out menu is settings and saving a copy, which is what
- * this is.
- */
-function AccountMenu({
-  me,
-  trouble,
-  onClose,
-  onBackup,
-  extension,
-}: {
-  me: string;
-  trouble: string | null;
-  onClose: () => void;
-  onBackup: () => void;
-  /** Whether the bridge found an extension on this machine (3c). */
-  extension: boolean;
-}) {
-  const box = useRef<HTMLDivElement>(null);
-  // Asked rather than listened for: the browser fires its offer once, early,
-  // and this menu mounts when somebody opens it, which is long afterwards.
-  const [offered, setOffered] = useState(canInstall());
-  useEffect(() => watchInstall(() => setOffered(canInstall())), []);
-
-  /**
-   * Escape, or a click anywhere else, closes it.
-   *
-   * A menu that only closes by clicking the thing that opened it is a menu
-   * that sits over the library until somebody works that out.
-   */
-  useEffect(() => {
-    const away = (event: MouseEvent) => {
-      const at = event.target;
-      if (at instanceof Node && !box.current?.contains(at)) onClose();
-    };
-    const escape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    // Next tick, or the click that opened it closes it again.
-    const started = setTimeout(() => {
-      document.addEventListener('mousedown', away);
-      document.addEventListener('keydown', escape);
-    }, 0);
-    return () => {
-      clearTimeout(started);
-      document.removeEventListener('mousedown', away);
-      document.removeEventListener('keydown', escape);
-    };
-  }, [onClose]);
-
-  // Running in its own window already: there is nothing to offer.
-  const inApp = inOwnWindow();
-
-  return (
-    <div class="lib-menu" role="menu" ref={box}>
-      <p class="lib-menu-who">{me || 'No account yet'}</p>
-      {/* 5: an account is only ever for keeping devices in step, and 6's sync
-          needs a server that does not exist. Said plainly, because the row
-          above looks exactly like every other account row on the web, and
-          those all have somewhere to sign in. */}
-      <p class="lib-menu-none">
-        {me ? 'A name kept on this machine, not an account. ' : 'Nothing to sign in to. '}
-        An account would only be for keeping your devices in step, and that sync is not built
-        yet.
-      </p>
-      {trouble && <p class="lib-menu-trouble">{trouble}</p>}
-
-      <button type="button" class="lib-menu-item" role="menuitem" onClick={onBackup}>
-        Save a copy of everything
-        {/* Said here rather than only in settings, because somebody reaching
-            for it has to know what it is for the first time they see it. */}
-        <span class="lib-menu-why">Kona cannot read your library, so this file is the backup.</span>
-      </button>
-
-      <a class="lib-menu-item" role="menuitem" href="#/settings" onClick={onClose}>
-        Settings
-      </a>
-      <a class="lib-menu-item" role="menuitem" href="#/about" onClick={onClose}>
-        What&rsquo;s new
-      </a>
-
-      {/* The menu shows what you have not got, and 24 puts the offer here
-          rather than in a banner: one place, beside the other thing about you,
-          and it disappears once taken. */}
-      {!inApp && offered && (
-        <button
-          type="button"
-          class="lib-menu-item"
-          role="menuitem"
-          onClick={() => {
-            void install();
-            onClose();
-          }}
-        >
-          Install Kona
-          <span class="lib-menu-why">Its own window and a dock icon, instead of a tab to find.</span>
-        </button>
-      )}
-      {!inApp && !offered && isApple() && (
-        <p class="lib-menu-item lib-menu-item--said">
-          Put Kona on your home screen
-          <span class="lib-menu-why">
-            Tap Share, then Add to Home Screen. It opens like an app, works
-            offline, and text can be shared straight into it.
-          </span>
-        </p>
-      )}
-      {!extension && (
-        <a
-          class="lib-menu-item"
-          role="menuitem"
-          href="https://aniketpandey05.github.io/kona/"
-          target="_blank"
-          rel="noopener"
-          onClick={onClose}
-        >
-          Get the extension
-          <span class="lib-menu-why">Only the extension can highlight. This library reads it.</span>
-        </a>
-      )}
-    </div>
-  );
-}
-
-/** Saving a copy of everything, from the one row that is about you (14). */
-function downloadBackup(marks: Mark[], spaces: Space[]): void {
-  const text = createBackup(marks, spaces, identityForBackup() ?? undefined);
-  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `kona-${new Date().toISOString().slice(0, 10)}.json`;
-  link.click();
-  URL.revokeObjectURL(url);
-}
