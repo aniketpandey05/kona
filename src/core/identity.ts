@@ -1,4 +1,14 @@
 /**
+ * **Nothing reaches this today.** Kona kept a name for you, and that name was
+ * what made the keypair here. The row that held it was an account row with no
+ * account behind it, so the name went and the keypair went with it: there is
+ * now no way for this file to be called outside its own tests.
+ *
+ * It is kept rather than deleted because Team is frozen rather than dropped
+ * (1g), and this is the part of Team that was already worked out. Whatever
+ * eventually signs a shared space starts from here.
+ */
+/**
  * Proving that the person who wrote this is the person who wrote the last one.
  *
  * Kona has no accounts, so until now a name in a shared space was simply

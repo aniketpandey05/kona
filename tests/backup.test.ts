@@ -59,7 +59,6 @@ describe('backup', () => {
     const restored = readBackup(old);
     expect(restored.marks).toHaveLength(1);
     expect(restored.spaces).toEqual([]);
-    expect(restored.identity).toBeNull();
   });
 });
 
@@ -94,18 +93,6 @@ describe('a backup that has to move everything', () => {
     expect(space.gathered?.a).toBe('p1');
   });
 
-  it('brings you, so your own work still reads as yours', () => {
-    const identity = { me: { ...priya, key: 'a-public-key' }, signingKey: { kty: 'EC' } };
-    const restored = readBackup(createBackup(marks, [worked()], identity));
-    expect(restored.identity?.me.name).toBe('Priya');
-    expect(restored.identity?.me.key).toBe('a-public-key');
-    expect(restored.identity?.signingKey?.kty).toBe('EC');
-  });
-
-  it('writes no identity at all when there is nobody to write', () => {
-    expect(readBackup(createBackup(marks, [worked()])).identity).toBeNull();
-  });
-
   it('drops a space citing highlights the file does not have', () => {
     // The same rule a shared space follows: a claim may only cite evidence
     // that came with it.
@@ -119,18 +106,22 @@ describe('a backup that has to move everything', () => {
     expect(readBackup(file).spaces).toEqual([]);
   });
 
-  it('takes nothing from an identity that is not one', () => {
-    const file = (identity: unknown) => JSON.stringify({ marks: [mark('a')], identity });
-    expect(readBackup(file('Priya')).identity).toBeNull();
-    expect(readBackup(file({ me: { id: 'p1' } })).identity).toBeNull();
-    expect(readBackup(file({ me: { id: 'p1', name: 'Priya' } })).identity?.me.name).toBe('Priya');
-  });
-
-  it('refuses a signing key that is not a key', () => {
+  // Kona used to keep a name and a signing key for you, written into the
+  // backup so a second machine could carry on as you. All of it went: there
+  // was nothing to sign in to and the row that held it looked exactly like
+  // somewhere you would. A file written by a copy of Kona that still had one
+  // has to keep reading, or the removal would strand every backup taken
+  // before it, which is why the version did not change.
+  it('reads a file from when there was an identity, and drops it', () => {
     const file = JSON.stringify({
-      marks: [mark('a')],
-      identity: { me: { id: 'p1', name: 'Priya' }, signingKey: 'give me your secrets' },
+      app: 'kona',
+      version: 2,
+      exportedAt: 1,
+      marks: [mark('a'), mark('b')],
+      identity: { me: { id: 'p1', name: 'Priya' }, signingKey: { kty: 'EC' } },
     });
-    expect(readBackup(file).identity?.signingKey).toBeUndefined();
+    const restored = readBackup(file);
+    expect(restored.marks).toHaveLength(2);
+    expect('identity' in restored).toBe(false);
   });
 });

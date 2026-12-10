@@ -1,12 +1,9 @@
 import { browser, storage } from '#imports';
-import type { Identity } from './backup';
 import { mergeGone, prune, type Gone } from './gone';
-import { makeKeypair } from './identity';
 import type { SyncStore } from './sync';
 // Aliased: six functions here take a `pageId` parameter, which would
 // otherwise shadow this import inside them. One of them calls it.
 import { pageId as pageIdFor } from './pageUrl';
-import { makePerson, type Person } from './people';
 import type { Space } from './spaces';
 import { imageKey } from './image';
 import { paged, type AsStored, type Mark, type SiteId } from './types';
@@ -275,94 +272,4 @@ export function watchSpaces(onChange: (spaces: Space[]) => void): () => void {
   return storage.watch<Space[]>(SPACES_KEY, (spaces) =>
     onChange([...(spaces ?? [])].sort((a, b) => b.updatedAt - a.updatedAt)),
   );
-}
-
-// ---- who you are ----
-
-// One record, and it never leaves this computer on its own: it travels only
-// inside a space you choose to hand over. There is nothing to sign in to.
-const ME_KEY = 'local:me' as const;
-/**
- * The private half of your signing key, kept apart from the person record so
- * that there is no path by which it could be spread into a space and handed
- * to somebody. Only the public half is ever part of a `Person`.
- */
-const SIGNING_KEY = 'local:signing-key' as const;
-
-export async function loadSigningKey(): Promise<JsonWebKey | null> {
-  return (await storage.getItem<JsonWebKey>(SIGNING_KEY)) ?? null;
-}
-
-export async function loadMe(): Promise<Person | null> {
-  const me = await storage.getItem<Person>(ME_KEY);
-  return me && typeof me.id === 'string' && typeof me.name === 'string' ? me : null;
-}
-
-/**
- * Setting or changing your name. The id is made once and kept, so a space you
- * sent out still recognises your work when it comes back, renaming yourself
- * relabels it rather than splitting it in two.
- */
-export async function saveMe(name: string): Promise<Person | null> {
-  const current = await loadMe();
-  if (!name.trim()) {
-    // Clearing your name is starting over, so the key goes with it rather than
-    // being paired with whatever id you are given next.
-    await storage.removeItem(ME_KEY);
-    await storage.removeItem(SIGNING_KEY);
-    return null;
-  }
-  const me = { ...makePerson(name, current?.id), ...(current?.key ? { key: current.key } : {}) };
-  await storage.setItem(ME_KEY, me);
-  return withKey(me);
-}
-
-/**
- * You, with a key, making one if this is the first time.
- *
- * Separate from `saveMe` because somebody who named themselves before any of
- * this existed should get a key without having to retype their name, and
- * because making one is a trip through WebCrypto that nothing else should
- * have to wait for.
- */
-export async function ensureSigningKey(): Promise<Person | null> {
-  return withKey(await loadMe());
-}
-
-async function withKey(me: Person | null): Promise<Person | null> {
-  if (!me || me.key) return me;
-  const pair = await makeKeypair();
-  if (!pair) return me;
-  const keyed: Person = { ...me, key: pair.publicKey };
-  await storage.setItem(SIGNING_KEY, pair.privateKey);
-  await storage.setItem(ME_KEY, keyed);
-  return keyed;
-}
-
-/**
- * You, as a backup should carry you: the person and the key that signs as
- * them. Only ever written into a file you are making for yourself.
- */
-export async function identityForBackup(): Promise<Identity | null> {
-  const me = await loadMe();
-  if (!me) return null;
-  const signingKey = await loadSigningKey();
-  return { me, ...(signingKey ? { signingKey } : {}) };
-}
-
-/**
- * Who you were, taken from a backup, but only onto a computer that does not
- * already know who it belongs to. Nothing here silently replaces an identity
- * somebody is using, and a restore onto a machine already in use simply keeps
- * the one it has.
- */
-export async function restoreIdentity(identity: Identity): Promise<Person | null> {
-  if (await loadMe()) return null;
-  await storage.setItem(ME_KEY, identity.me);
-  if (identity.signingKey) await storage.setItem(SIGNING_KEY, identity.signingKey);
-  return identity.me;
-}
-
-export function watchMe(onChange: (me: Person | null) => void): () => void {
-  return storage.watch<Person>(ME_KEY, (me) => onChange(me ?? null));
 }

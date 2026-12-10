@@ -257,9 +257,12 @@ export async function syncOnce(
   const theirs = incoming ? signature(incoming.marks, incoming.spaces, incoming.deleted) : null;
 
   if (ours !== theirs) {
-    // Never the identity: the same folder may be one somebody shares with a
-    // colleague, and a signing key is not a thing to leave lying in it.
-    await folder.write(createBackup(publish.marks, publish.spaces, null, gone));
+    // A backup file carried an identity once, and this was careful to write
+    // null here, because the same folder may be one somebody shares with a
+    // colleague and a signing key is not a thing to leave lying in it. There
+    // is no identity to leave now, so the care is in the format rather than
+    // in the caller.
+    await folder.write(createBackup(publish.marks, publish.spaces, gone));
     found.wrote = true;
   }
   return found;

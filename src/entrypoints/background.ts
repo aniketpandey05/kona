@@ -5,7 +5,7 @@ import { SITE_SCRIPTS, WEB_SCRIPT, scriptsForOrigins } from '../core/sites';
 import { captureSelection } from '../core/capture';
 import { fileIntoActiveSpace } from '../core/activeSpace';
 import { loadPalette } from '../core/palette';
-import { loadMe, mergeDuplicatePages, upsertMark } from '../core/store';
+import { mergeDuplicatePages, upsertMark } from '../core/store';
 import type { Mark } from '../core/types';
 
 
@@ -227,7 +227,7 @@ async function keepSelection(
   await upsertMark(mark);
   // A space that is active takes what you keep while it is (1a), wherever it
   // was kept from. A PDF is not an exception to that.
-  await fileIntoActiveSpace(mark.id, await loadMe());
+  await fileIntoActiveSpace(mark.id);
 }
 
 function matchesAny(url: string, patterns: string[]): boolean {

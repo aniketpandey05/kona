@@ -3,33 +3,27 @@
  *
  * It is the way across that needs nothing arranged first, no folder, no sync
  * client, no second machine already running, which makes what it leaves out
- * as important as what it holds. It used
- * to hold only highlights, so a backup restored on a new machine arrived with
+ * as important as what it holds. It used to hold only highlights, so a backup restored on a new machine arrived with
  * every passage you had ever kept and none of the questions you had been
  * asking, none of what you concluded, and none of the discussion. That is
  * silent loss of the part that took the most work, and the reason this file
  * now carries spaces too.
  *
- * It also carries who you are, signing key and all, which deserves saying out
- * loud: a backup is as private as everything in it, and this makes it as
- * private as your key. Kona keeps the key out of anything that goes to
- * somebody else, a shared space never contains it. A backup is the one file
- * that is meant to come back to you, so the alternative is worse: restore
- * without it and you arrive as a stranger whose own past conclusions no
- * longer check out against the name on them.
+ * It used to carry who you were as well, a name and the private half of a
+ * signing key, so that a restore did not land you as a stranger whose own
+ * past conclusions no longer checked out against the name on them. There was
+ * never anywhere to sign in, the row that held the name looked exactly like
+ * somewhere you would, and it went. So this file is now only what you kept,
+ * which is also one less reason to be careful about where you leave it.
+ *
+ * An older file may still carry an identity. Reading one drops it rather than
+ * refusing the file, which is why the version did not have to change.
  */
 
 import { prune, type Gone } from './gone';
-import type { Person } from './people';
 import type { Space } from './spaces';
 import { cleanSpace } from './spaceShare';
 import { paged, type AsStored, type Mark } from './types';
-
-export interface Identity {
-  me: Person;
-  /** The private half of the signing key. Only ever in a file meant for you. */
-  signingKey?: JsonWebKey;
-}
 
 export interface Backup {
   app: 'kona';
@@ -37,7 +31,15 @@ export interface Backup {
   exportedAt: number;
   marks: Mark[];
   spaces?: Space[];
-  identity?: Identity;
+  /**
+   * **Not written any more, and ignored on the way in.** Kona used to keep a
+   * name and a signing key for you, so that a space you handed over could say
+   * who gathered what. There was nothing to sign in to and the row that held
+   * it looked exactly like somewhere you would, so the whole of it went. An
+   * older file may still carry this; reading one simply drops it, which is
+   * why the version did not have to change.
+   */
+  identity?: never;
   /**
    * Highlights that were deleted, and when, so a deletion survives the merge
    * rather than being handed back by the other side.
@@ -56,14 +58,12 @@ export interface Backup {
 export interface Restored {
   marks: Mark[];
   spaces: Space[];
-  identity: Identity | null;
   deleted: Gone[];
 }
 
 export function createBackup(
   marks: readonly Mark[],
   spaces: readonly Space[] = [],
-  identity: Identity | null = null,
   deleted: readonly Gone[] = [],
 ): string {
   const backup: Backup = {
@@ -72,7 +72,6 @@ export function createBackup(
     exportedAt: Date.now(),
     marks: [...marks],
     ...(spaces.length > 0 ? { spaces: [...spaces] } : {}),
-    ...(identity ? { identity } : {}),
     ...(deleted.length > 0 ? { deleted: [...deleted] } : {}),
   };
   return JSON.stringify(backup, null, 2);
@@ -117,26 +116,7 @@ export function readBackup(text: string, allowEmpty = false): Restored {
   // for a year should not be able to re-delete something on the strength of a
   // tombstone everybody else has long since forgotten.
   const deleted = prune(Array.isArray(raw?.deleted) ? (raw.deleted as Gone[]) : []);
-  return { marks, spaces, identity: cleanIdentity(raw?.identity), deleted };
-}
-
-function cleanIdentity(value: unknown): Identity | null {
-  const raw = value as Partial<Identity> | null;
-  const me = raw?.me as Partial<Person> | undefined;
-  if (!me || typeof me.id !== 'string' || typeof me.name !== 'string') return null;
-  const person: Person = {
-    id: me.id,
-    name: me.name.trim().slice(0, 60),
-    ...(typeof me.key === 'string' ? { key: me.key } : {}),
-  };
-  // A key that is not a key is simply absent; `identity.ts` would refuse it
-  // later anyway, and refusing it here keeps the stored record clean.
-  const signingKey = raw?.signingKey;
-  const usable =
-    !!signingKey &&
-    typeof signingKey === 'object' &&
-    typeof (signingKey as JsonWebKey).kty === 'string';
-  return { me: person, ...(usable ? { signingKey: signingKey as JsonWebKey } : {}) };
+  return { marks, spaces, deleted };
 }
 
 function isMark(value: unknown): value is AsStored {

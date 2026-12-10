@@ -21,7 +21,6 @@ import type { Space } from '../core/spaces';
 import {
   loadAllMarks,
   loadMarks,
-  loadMe,
   removeMark,
   saveOrder,
   upsertMark,
@@ -394,7 +393,7 @@ export class KonaController {
     // While a space is active a new highlight goes into it as well as into the
     // library, with nothing to file by hand (DEFINITIONS, Active space).
     if (this.activeSpace) {
-      await fileIntoActiveSpace(mark.id, await loadMe());
+      await fileIntoActiveSpace(mark.id);
       await this.syncActiveSpace();
       // 2e and 2g together: the thing that says where it went is the same
       // thing that takes it back out, so marking opens the bar. Only while a
@@ -830,7 +829,7 @@ export class KonaController {
     this.marks = [...this.marks, mark];
     this.refresh();
     await upsertMark(mark);
-    const space = await fileIntoActiveSpace(mark.id, await loadMe());
+    const space = await fileIntoActiveSpace(mark.id);
     if (space) this.notify(`Kept in ${space.name}`);
     else if (!kept) {
       // Said once, where it happened. The highlight is real either way, and

@@ -1,7 +1,4 @@
-import type { Identity } from '../../src/core/backup';
 import { mergeGone, prune, type Gone } from '../../src/core/gone';
-import { makeKeypair } from '../../src/core/identity';
-import { makePerson, type Person } from '../../src/core/people';
 import type { Space } from '../../src/core/spaces';
 import { EVERYTHING, type Scope, type SyncStore } from '../../src/core/sync';
 import { DEFAULT_PENS } from '../../src/core/pens';
@@ -164,14 +161,6 @@ export async function importSpaces(
   return { added, kept: incoming.length - added };
 }
 
-/*
- * Who you are. Small and read on every render, so localStorage rather than a
- * database round trip, and the private key is kept under its own name, apart
- * from the person record, so nothing that walks a space can reach it.
- */
-const ME = 'kona:me';
-const SIGNING_KEY = 'kona:signing-key';
-
 function read<T>(key: string): T | null {
   try {
     const raw = localStorage.getItem(key);
@@ -209,69 +198,6 @@ export function savePens(pens: readonly PenId[]): void {
   notify();
 }
 
-export function loadMe(): Person | null {
-  const me = read<Person>(ME);
-  return me && typeof me.id === 'string' && typeof me.name === 'string' ? me : null;
-}
-
-export function loadSigningKey(): JsonWebKey | null {
-  return read<JsonWebKey>(SIGNING_KEY);
-}
-
-/**
- * Setting or changing your name. The id is kept across a rename, so a space
- * you sent out still recognises your work when it comes back.
- */
-export async function saveMe(name: string): Promise<Person | null> {
-  const current = loadMe();
-  if (!name.trim()) {
-    // Clearing your name is starting over, so the key goes with it rather
-    // than being paired with whatever id you are given next.
-    localStorage.removeItem(ME);
-    localStorage.removeItem(SIGNING_KEY);
-    notify();
-    return null;
-  }
-  const me = { ...makePerson(name, current?.id), ...(current?.key ? { key: current.key } : {}) };
-  write(ME, me);
-  const keyed = await withKey(me);
-  notify();
-  return keyed;
-}
-
-/** You, with a key, making one the first time anybody asks. */
-export async function ensureSigningKey(): Promise<Person | null> {
-  const me = loadMe();
-  return me ? withKey(me) : null;
-}
-
-async function withKey(me: Person): Promise<Person> {
-  if (me.key) return me;
-  const pair = await makeKeypair();
-  if (!pair) return me;
-  const keyed: Person = { ...me, key: pair.publicKey };
-  write(SIGNING_KEY, pair.privateKey);
-  write(ME, keyed);
-  return keyed;
-}
-
-/** You, as a backup should carry you. Only ever written into a file for you. */
-export function identityForBackup(): Identity | null {
-  const me = loadMe();
-  if (!me) return null;
-  const signingKey = loadSigningKey();
-  return { me, ...(signingKey ? { signingKey } : {}) };
-}
-
-/** Who you were, taken only onto a phone that does not already know. */
-export function restoreIdentity(identity: Identity): Person | null {
-  if (loadMe()) return null;
-  write(ME, identity.me);
-  if (identity.signingKey) write(SIGNING_KEY, identity.signingKey);
-  notify();
-  return identity.me;
-}
-
 // The share route saves and then hands over to the library, which is a separate
 // render; let anything listening know the store moved underneath it.
 const listeners = new Set<() => void>();
@@ -282,13 +208,12 @@ const tell = () => listeners.forEach((listener) => listener());
  *
  * This set only ever reached the page it was declared on, so a second tab of
  * the library held a copy of the store from whenever it was opened and never
- * heard about anything after that: a name set in one tab still read *Your name
- * and your backups* in the other, and a space made in one never appeared in
- * the other. The same store, two tabs, two answers.
+ * heard about anything after that: a space made in one never appeared in the
+ * other. The same store, two tabs, two answers.
  *
  * Nothing the browser gives you covers both halves on its own. Highlights and
  * spaces are in IndexedDB, which fires no cross-tab event at all, so the
- * channel is what carries those. Identity is in localStorage, which fires
+ * channel is what carries those. The pens are in localStorage, which fires
  * `storage` in the *other* tabs natively, and that is the half that still
  * works where a channel cannot be made. Neither fires in the tab that did the
  * writing, so this cannot loop.
