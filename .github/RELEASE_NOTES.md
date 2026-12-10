@@ -9,7 +9,7 @@ not special.
 ### Installing
 
 The attached files carry the version in their names, so this release's are
-`kona-1.4.9-chrome.zip` and so on; a later release attaches its own.
+`kona-1.5.0-chrome.zip` and so on; a later release attaches its own.
 
 Chrome, Edge and Brave: download the `-chrome` zip, unzip it, then
 `chrome://extensions`, turn on developer mode, and **Load unpacked** on the
@@ -23,8 +23,34 @@ Your library lives on the web at
 <https://aniketpandey05.github.io/kona/app/>, and on a free account nothing
 leaves the device it was marked on.
 
-### Fixed in 1.4.9
+### Changed in 1.5.0
 
+**The account row is gone.** At the foot of the library sidebar sat a circle
+with your initials, the words *Your name and backups*, and a menu behind
+them. Kona has never had anywhere to sign in, so the menu opened by saying
+so: *Nothing to sign in to. An account would only be for keeping your devices
+in step, and that sync is not built yet.* A control that needs a sentence
+explaining it is not what it looks like is the wrong control.
+
+**Settings and What's new are rows in the sidebar**, under Pens, like every
+other row there. **Saving a copy of everything** is in Settings, beside the
+rest of what you keep, and so is the offer to install Kona or to get the
+extension.
+
+**Kona no longer keeps a name for you.** The name existed so that a space you
+handed to somebody could record who gathered what. Handing a space to
+somebody is part of Team, which is not built, so nothing ever read it. If you
+had set one, it is simply no longer asked for.
+
+**A sync that has stopped is still said**, in amber, directly under Settings.
+Kona sends no notifications at all, so that line is the only way a folder
+that stopped being written can reach you, and it has not moved far.
+
+**Your backups still read.** A backup written by an earlier version carries a
+name and a key; reading it now takes the highlights and the spaces and leaves
+those behind. Nothing else about the file changed.
+
+### Fixed in 1.4.9
 **Two bars, on top of each other.** Select a passage you had already
 highlighted, or click one and then drag a selection, and Kona drew the bar for
 the highlight under the cursor and the bar for the new selection in the same

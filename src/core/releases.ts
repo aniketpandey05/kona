@@ -20,6 +20,16 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '1.5.0',
+    notes: [
+      'The account row is gone from the library. There has never been anywhere to sign in, and a row with your initials in a circle said otherwise every time you looked at it.',
+      "Settings and What's new are rows in the sidebar now, under Pens, instead of behind that row.",
+      'Saving a copy of everything is in Settings, where the rest of what you keep already was.',
+      'Kona no longer keeps a name for you. Nothing asked for one and nothing could use it.',
+      'A sync that has stopped is still said, in amber, under Settings.',
+    ],
+  },
+  {
     version: '1.4.9',
     notes: [
       'Selecting a passage you had already highlighted drew two bars on top of each other, 2px apart, with Note on screen twice and a Delete between them. One bar now, the one for what you have just selected.',
