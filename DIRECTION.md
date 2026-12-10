@@ -112,9 +112,12 @@ standing than the next.
 still painted, still in its spaces. An ordinary bulk gesture, not a considered
 one.
 
-**The account row sits at the foot of the sidebar** (17a), quiet. *Sign in*, or
-your name, or amber when sync has stopped — which is the only time Kona speaks,
-because 23 gives a failed sync no other route to you.
+**Settings and What's new sit at the foot of the sidebar** (17b), rows like
+every other row. There is no account row and no name: there was never
+anywhere to sign in, and a row shaped like somewhere you would was a
+promise Kona was not keeping. Under Settings, amber when sync has stopped,
+which is the only time Kona speaks, because 23 gives a failed sync no other
+route to you.
 
 **Pens** is the colour list (12): four to begin with, a picker, an opacity
 slider, names from the hue. Editing it changes nothing already marked —

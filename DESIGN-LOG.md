@@ -2271,7 +2271,7 @@ light.
 
 ---
 
-**17a. The account row at the foot of the sidebar — settled**
+**17a. The account row at the foot of the sidebar — reversed by 17b**
 
 **It is an account row, and it is quiet.** My first two attempts at this were
 both wrong in the same direction — borrowing a shape from a product that is
@@ -2308,6 +2308,44 @@ it is for, since 14 made it the only backup that exists; devices; settings;
 what's new (4); the email address, low down; and signing out. Signed out it
 holds only settings and saving a copy — there is no upgrade to offer before
 there is an account to attach it to, and nothing to log out of.
+
+---
+
+**17b. There is no account row, and no name — settled**
+
+**17a reasoned correctly from a premise that was never true.** It asked where
+signing in should live and built the row that would hold it. Signing in was
+never built, so what shipped was a row shaped like an account, holding no
+account: a circle with your initials, the words *Your name and backups*, and
+a menu that had to open by explaining itself — *Nothing to sign in to. An
+account would only be for keeping your devices in step, and that sync is not
+built yet.*
+
+**A control that needs a paragraph saying it is not what it looks like is the
+wrong control.** The paragraph was honest and the row was not, and the
+paragraph is the tell. This is the same fault as the popup Library button
+that was drawn as a third switch: a thing wearing the shape of a neighbouring
+thing it is not.
+
+**So the row is gone, and so is the name behind it.** Two of the menu items
+were places, and places are rows in this nav like every other row: Settings
+and What's new now sit under Pens. The rest were things Settings already does
+or should: saving a copy was already there, and the install offers of 24 are
+there now, which keeps 24 intact — one place, not a banner, and it still
+disappears once taken.
+
+**What was actually lost, stated plainly.** The name was the entry point to
+the signing key of 6, so a space you hand over no longer records who gathered
+what, and `identity.ts` and `spaceSign.ts` are now reachable only from their
+own tests. That costs nothing today: nothing in the product ever called them,
+because the only thing that would is Team, which 1g froze. They are kept, and
+say at the top that nothing reaches them, because when Team thaws it will
+need an account anyway (5) and that is where a name belongs.
+
+**The amber state survives the row that carried it.** 23 still allows no
+notifications, so a sync that stopped still has exactly one route to the
+person. It is now a line directly under the Settings row, which is where the
+controls that fix it are. The second job outlived the first.
 
 ---
 
@@ -2663,8 +2701,8 @@ promise — one that costs nothing to keep and cannot be taken back once broken.
 **Decided: never, unless a person did something.** The only notification Kona
 sends is a ping from somebody in a shared space (1f), which is Team. No
 digests, no streaks, no reminders, no re-engagement of any kind. Which is also
-why the account row at the foot of the sidebar matters (17a): a sync that has
-stopped has exactly one way to reach you, and that is it.
+why the line under the Settings row matters (17b): a sync that has stopped
+has exactly one way to reach you, and that is it.
 
 ---
 

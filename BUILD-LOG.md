@@ -1784,11 +1784,62 @@ licences keep theirs, because they are not mine to edit.
 
 ---
 
+## Taking the account row out
+
+The row at the foot of the library nav was an account row with no account
+behind it: a circle with your initials, the words *Your name and backups*,
+and a menu that had to open by saying it was not what it looked like.
+
+> Nothing to sign in to. An account would only be for keeping your devices
+> in step, and that sync is not built yet.
+
+That paragraph is the whole case against the row. It was written because the
+row needed it, and a control needing a sentence that begins *this is not*
+has already failed. 17b records the reversal.
+
+### What was underneath
+
+More than it looked. `saveMe` was the only way to set a name, and setting a
+name was what made the ECDSA keypair of `identity.ts`; clearing the name
+deleted the key. The key is what `spaceSign.ts` uses so a space coming back
+can prove a contribution is really yours.
+
+So the first read was that removing the row would take shared-space signing
+with it. Grepping it settled the question the other way: `spaceSign.ts` was
+imported by its own tests and by nothing else, in either half of the
+product. The signing was designed and never wired, which is exactly what 1g
+says about Team. The name reached `fileIntoActiveSpace`, where it set
+`space.people` and `space.gathered`, and that parameter already defaulted to
+null. The cost of removal was real but small, and it is written down in 17b
+rather than left to be rediscovered.
+
+### Where the menu went
+
+Nothing in it was dropped. Two were places, so they are rows in the nav now,
+under Pens: Settings and What's new. Saving a copy was already in Settings.
+The install offers of 24 moved into Settings too, which keeps what 24 asked
+for, one place rather than a banner, and the browser still withdraws the
+offer once it is taken.
+
+The amber state outlived the row. 23 allows no notifications at all, so a
+sync that stopped still has exactly one route to the person; it is now a
+line under the Settings row, next to the controls that fix it.
+
+### The backup format did not change version
+
+A backup carried the name and the private key. It no longer does, and the
+field is typed `never` with a note. An older file still reads: its identity
+is dropped rather than refused, which a test now covers. Bumping the version
+would have made older copies of Kona refuse files they can in fact read, and
+the two halves of the product update at different speeds.
+
+---
+
 ## Where it stands
 
 | | |
 | --- | --- |
-| Tests | 626 |
+| Tests | 623 |
 | What the product claims it can do | only what it does |
 | Needs a server, so cannot be built | an account (5), sync and what privacy means then (6), two devices disagreeing (21), everything above Free (11) |
 | Sync that does exist | through a folder you already keep in step, desktop Chrome, Edge and Brave only, and it merges by never deleting where 21 settled on the latest change winning |
