@@ -1,5 +1,6 @@
 import { browser, storage } from '#imports';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { blockAt, rangeOverBlock } from '../../core/block';
 import { HighlightPainter } from '../../core/painter';
 import { COMING, RELEASES } from '../../core/releases';
 import type { RuntimeMessage } from '../../core/messages';
@@ -156,8 +157,22 @@ function RoundTrip() {
     return () => painter.current?.dispose();
   }, []);
 
-  const mark = () => {
+  /**
+   * The demo answers the same two gestures the real thing does.
+   *
+   * It has to: the step beside it names Alt-click, and a page that teaches a
+   * gesture it does not itself answer teaches that the gesture is broken.
+   */
+  const mark = (event: MouseEvent) => {
     const selection = window.getSelection();
+    if (event.altKey && passage.current) {
+      const block = blockAt(event.target as Node, passage.current);
+      const whole = block && rangeOverBlock(block);
+      if (whole && selection) {
+        selection.removeAllRanges();
+        selection.addRange(whole);
+      }
+    }
     if (!selection || selection.isCollapsed || !selection.rangeCount) return;
     const range = selection.getRangeAt(0);
     if (!passage.current?.contains(range.commonAncestorContainer)) return;
@@ -221,7 +236,8 @@ function RoundTrip() {
 
       <ol class="wel-steps">
         <li class={step === 'mark' ? 'wel-step wel-step--now' : 'wel-step wel-step--done'}>
-          Select any words above. They are marked as you let go.
+          Select any words above. They are marked as you let go. Hold Alt and
+          click to take a whole paragraph.
         </li>
         <li class={step === 'away' ? 'wel-step wel-step--now' : step === 'found' ? 'wel-step wel-step--done' : 'wel-step'}>
           Now go somewhere else, the way you would close a tab.

@@ -244,3 +244,10 @@
     0 0 0 2px var(--kona-slab-card),
     0 0 0 3px currentColor;
 }
+
+/* As in panel.css: the state is the same, it just stops being faded into. */
+@media (prefers-reduced-motion: reduce) {
+  .kona-note-pen {
+    transition: none;
+  }
+}

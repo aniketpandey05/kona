@@ -24,6 +24,11 @@
   align-items: center;
   gap: var(--kona-space-4);
   box-sizing: border-box;
+  /* 22: this is a tap target on a phone, and it is drawn inside somebody
+     else's page. A page without a width=device-width viewport still gets the
+     double-tap zoom delay, so a pen tapped there would answer a third of a
+     second late through no fault of Kona's. */
+  touch-action: manipulation;
   padding: 7px 8px;
   font-family: var(--kona-font-ui);
   background: linear-gradient(180deg, var(--kona-slab-top) 0%, var(--kona-slab-bottom) 100%);

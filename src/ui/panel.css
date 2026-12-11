@@ -477,3 +477,14 @@
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25);
   pointer-events: none;
 }
+
+/* Somebody who has asked their system for less movement gets the same states,
+   arriving rather than fading into them. The site stylesheet has honoured this
+   from the start and the surfaces over somebody else's page did not, which is
+   the half that matters more: this one is drawn on top of what they are
+   reading. */
+@media (prefers-reduced-motion: reduce) {
+  .kona-rest {
+    transition: none;
+  }
+}
