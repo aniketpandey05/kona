@@ -2871,10 +2871,21 @@ exact: "...so most tokens only talk to their neighbours.\n      \n      "
 ```
 
 `collapseQuote` trims before it matches, so none of that ever stopped a
-highlight being found. It was still wrong in everything that *shows* a passage
-rather than searching it, the library and the Markdown export most of all. The
-range this builds starts on the first character that is not a space and ends
-after the last.
+highlight being found.
+
+**The rest of what this said was wrong, and is corrected here.** It claimed
+the untrimmed range was wrong in everything that *shows* a passage rather than
+searching it, the library and the Markdown export most of all. It is not.
+`snapshot`, which is exactly what the library shows and what a Markdown export
+writes, is `collapseSpace` of the exact. `cleanPassage` does the same for a
+text fragment link. And the painted rectangles come out identical either way,
+measured in the harness rather than assumed. Nobody could ever see it. What
+the trimming is worth is narrower than that: a stored quote carrying page
+indentation fails the literal match and falls through to the whitespace pass
+on any copy of the page whose markup is wrapped differently. The range this
+builds starts on the first character that is not a space and ends after the
+last, so the record is the paragraph. The case for the gesture is the click
+count and 26a, not this.
 
 **Only prose counts.** `p`, `li`, `blockquote`, the headings, `pre`,
 `figcaption`, `dd`, `dt`. A `div` and a `section` are deliberately left out:
@@ -2896,10 +2907,56 @@ keyboard-unreachable or phone-unreachable, because selecting a paragraph never
 needed this gesture in the first place. The phone gets the same idea when it
 gets a gesture of its own, and that is not this.
 
-**Multi-paragraph is the next increment, not this one.** Alt-click a second
-paragraph and take everything from the first through it. It is the thing
-originally asked for, and it is worth seeing whether one paragraph is already
-enough before building it.
+**Multi-paragraph was the next increment, and it is 26a.**
+
+### 26a. A run of paragraphs — settled
+
+**What it is.** Alt-click a paragraph, then Alt-click another while the bar is
+still up, and the mark covers everything from the first through the second. A
+third click moves that far end again, up the page or down it: the end that
+moves is the one you click, and the one you started from stays put. This is
+the thing originally asked for in 26, and the reason the answer there was
+blocks rather than a lasso. A run of blocks is still *one contiguous passage*,
+so it is still the one shape `quote.ts` and a text fragment link can hold.
+
+**The rule is the bar.** The paragraph a run started from lives exactly as
+long as the draft does, because `clearSelectionDraft` forgets it. A plain
+click, Escape, a scroll, or making the mark all end the run, and the next
+Alt-click starts a new one. Nothing is remembered that is not on screen: if
+the bar is up, another Alt-click grows what the bar is already for; if it is
+down, there is nothing to grow.
+
+**Measured before it was built, again.** The worry was an ordering race. The
+second Alt-click's mousedown collapses the selection, and if a capture ran on
+that collapsed selection before the click handler, the draft would be gone and
+the anchor with it, so the gesture would silently start again instead of
+growing. In the harness the order is mousedown, mouseup, click,
+selectionchange, timeout, with the bar still up through all three of the
+first: the `setTimeout` from mouseup lands *after* the click. Tying the anchor
+to the draft is safe. The design that survives is the one that was checked,
+not the one that was reasoned about.
+
+**Scrolling ends a run, and that is the boundary, not a bug.** The viewport
+handler clears the draft, so a run reaches as far as one screen does. Letting
+the anchor outlive a scroll would mean an ordinary Alt-click silently taking
+forty paragraphs from somewhere above, with nothing on screen to say so. A
+rule you can see beats a longer reach.
+
+**What a run carries between its ends.** Everything between them, which is
+what a drag down the page would have taken. One rough edge comes with that:
+where a list has no whitespace between its items in the markup, the flattened
+text has none either, so a run across it reads `contained.Threads` in the
+library. That is not new and not this gesture's doing — `buildTextIndex`
+concatenates text nodes, so a drag across the same two items has always read
+the same. Fixing it means putting a separator between blocks in the index,
+which moves every stored offset and leaves every existing multi-block quote
+failing both the literal match and the whitespace one. The main ability does
+not get worse for a cosmetic gain. It stays, written down here rather than
+quietly.
+
+**The welcome passage is two paragraphs now.** It has to be: the step beside
+it names the run, and a page that teaches a gesture it cannot itself answer
+teaches that the gesture is broken.
 
 ## Where the code is behind the definitions
 

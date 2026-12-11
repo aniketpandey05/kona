@@ -1856,10 +1856,18 @@ prefix: "the work.\n      \n      \n        "
 
 The range runs past the closing tag and picks up the indentation between two
 blocks. `collapseQuote` trims and collapses before matching, so this never
-stopped a highlight being found again; it is wrong in the library and in the
-Markdown export, which show the passage rather than search it. Checking that
-before building is what turned the job from *make paragraph selection*
-possible into *make it one gesture and make the boundaries right*.
+stopped a highlight being found again.
+
+**And the claim written here next was wrong, which the next build found.** It
+said the untrimmed range showed up in the library and in the Markdown export.
+It does not: both of those read `snapshot`, which is `collapseSpace` of the
+exact, and a text fragment link goes through `cleanPassage`, which collapses
+too. Measuring the painted rectangles for a triple-click and for an Alt-click
+over the same paragraph gave the same four rectangles to the pixel. Nobody
+could ever see it. What the trimming is actually worth is one narrower thing:
+a stored quote carrying page indentation misses the literal match and falls
+through to the whitespace pass on a copy of the page wrapped differently. The
+gesture's case is the click count, and the run in 26a.
 
 The same paragraph, after: 215 characters instead of 217, clean at both ends.
 
@@ -1895,13 +1903,72 @@ triple-click, so nothing became unreachable, and a letter-key shortcut inside
 a content script that runs in ChatGPT would steal keystrokes from the thing
 people are typing into.
 
+## A run of paragraphs
+
+26 left multi-paragraph as the next increment: Alt-click a second paragraph
+and take everything from the first through it. This is that, and again the
+useful part is what was measured rather than what was reasoned about.
+
+### The race that did not happen
+
+Growing a run means remembering which paragraph it started from. The obvious
+place to forget that is `clearSelectionDraft`, which makes the rule the one
+already on screen: while the bar is up another Alt-click grows the run, and
+once it is down the next one starts again. The worry was ordering. A mousedown
+collapses whatever is selected, and if a capture ran on that collapsed
+selection *before* the click handler, the draft would be gone and the anchor
+with it, so every second Alt-click would silently start again rather than
+grow.
+
+Instrumenting the harness page settled it in one click:
+
+```
+mousedown bar=1  mouseup bar=1  click bar=1  selchange/live bar=1  timeout0 bar=1
+```
+
+The `setTimeout(0)` that mouseup schedules lands *after* the click handler,
+and no collapsed-selection capture runs in between: the bar is up through the
+whole gesture. Tying the anchor to the draft is safe, and the more fragile
+designs it would have taken to guard against that race were not needed.
+
+### What it does, measured
+
+| | |
+| --- | --- |
+| Alt-click a paragraph | 128 characters, clean at both ends |
+| Alt-click a list item two blocks below | 246, same opening |
+| Alt-click the list item between them | 181, the far end moved back |
+| Alt-click the paragraph it started from | 128 again |
+| plain click, then Alt-click the lower one | 64: the run had ended with the bar |
+| then Alt-click upwards to the paragraph | 246, identical to going down |
+
+Marking the three-block run stored 250 characters, opening on `A process has
+its own memo` and closing on `locks around shared data.`
+
+### The rough edge that is not this gesture's
+
+A run across a list reads `contained.Threads` in the library, because that
+list's markup has no whitespace between its items and `buildTextIndex`
+concatenates text nodes. A drag across the same two items has always read the
+same. Fixing it means a separator between blocks in the index, which moves
+every stored offset and leaves every existing multi-block quote failing both
+the literal match and the whitespace one. That is the main ability getting
+worse for a cosmetic gain, so it stays, written down in 26a rather than
+quietly.
+
+### The welcome passage is two paragraphs
+
+The step beside it names the run, so the demo has to answer the run. It keeps
+its own anchor the way the controller does: 329 characters painted after the
+first Alt-click, 482 after the second.
+
 ---
 
 ## Where it stands
 
 | | |
 | --- | --- |
-| Tests | 636 |
+| Tests | 644 |
 | What the product claims it can do | only what it does |
 | Needs a server, so cannot be built | an account (5), sync and what privacy means then (6), two devices disagreeing (21), everything above Free (11) |
 | Sync that does exist | through a folder you already keep in step, desktop Chrome, Edge and Brave only, and it merges by never deleting where 21 settled on the latest change winning |
