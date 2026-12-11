@@ -1835,11 +1835,73 @@ the two halves of the product update at different speeds.
 
 ---
 
+## Alt-click takes the paragraph
+
+The ask was a lasso: draw around some paragraphs and keep what falls inside.
+26 has why that is the wrong literal feature and why hit-testing blocks is the
+right one. What is worth recording here is what the harness said before any of
+it was built.
+
+### Triple-click already did half of it
+
+A browser triple-click selects a paragraph, and Kona already raised its bar
+when it did. So the gesture was not a missing capability. Highlighting that
+paragraph in the harness and reading the mark back out of storage showed what
+*was* missing:
+
+```
+exact:  "...so most tokens only talk to their neighbours.\n      \n      "
+prefix: "the work.\n      \n      \n        "
+```
+
+The range runs past the closing tag and picks up the indentation between two
+blocks. `collapseQuote` trims and collapses before matching, so this never
+stopped a highlight being found again; it is wrong in the library and in the
+Markdown export, which show the passage rather than search it. Checking that
+before building is what turned the job from *make paragraph selection*
+possible into *make it one gesture and make the boundaries right*.
+
+The same paragraph, after: 215 characters instead of 217, clean at both ends.
+
+### It sets the selection and stops
+
+`selectWholeBlock` puts the range into the window selection and calls the
+ordinary `captureSelection`. Everything after that, the bar, the pens, the
+note pad, the active space, what gets stored, is the path that was already
+there. Two ways in, one way through, so the two cannot drift apart.
+
+`blockAt` and `rangeOverBlock` are in `src/core/block.ts` with no DOM
+assumptions beyond a node and a root, which is why 13 of the tests are plain
+assertions about ranges and the controller needed none.
+
+### What the design skill found
+
+Vercel's Web Interface Guidelines, run over the touched files. Four findings,
+all fixed:
+
+| Where | What |
+| --- | --- |
+| `bar.css` | no `touch-action: manipulation`, and the bar is a tap target drawn inside a page whose viewport meta Kona does not control |
+| `panel.css`, `note.css` | transitions with no `prefers-reduced-motion` guard, while `site.css` has honoured it in three places from the start |
+| the gesture | nothing in the product said it existed |
+
+The last one is why the welcome page now names it, and why the demo passage
+answers Alt-click as well as a drag. A page that teaches a gesture it does not
+itself answer teaches that the gesture is broken.
+
+It also flagged the gesture as having no keyboard accelerator. Left as it is,
+with the reasoning in 26: the paragraph is reachable by drag and by
+triple-click, so nothing became unreachable, and a letter-key shortcut inside
+a content script that runs in ChatGPT would steal keystrokes from the thing
+people are typing into.
+
+---
+
 ## Where it stands
 
 | | |
 | --- | --- |
-| Tests | 623 |
+| Tests | 636 |
 | What the product claims it can do | only what it does |
 | Needs a server, so cannot be built | an account (5), sync and what privacy means then (6), two devices disagreeing (21), everything above Free (11) |
 | Sync that does exist | through a folder you already keep in step, desktop Chrome, Edge and Brave only, and it merges by never deleting where 21 settled on the latest change winning |

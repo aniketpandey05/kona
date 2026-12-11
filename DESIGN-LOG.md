@@ -2830,6 +2830,77 @@ a person who will never highlight anything would cost a team its readers.
 
 ---
 
+
+---
+
+### 26. Taking a whole paragraph — settled
+
+**The question was a lasso.** Draw a shape around some paragraphs and keep
+what falls inside, the way a selection tool works in a drawing program. It is
+a good instinct and the literal version of it fights everything else here.
+
+**Why the literal version is wrong.** A highlight is *one contiguous passage*.
+`quote.ts` keeps an exact string with a prefix and a suffix either side, and a
+text fragment link addresses contiguous text. A freeform region over a page
+with two columns, a pull quote or an aside takes text that is nowhere near
+contiguous in the DOM. What comes out is either several marks nobody asked
+for, or one mark that can never be found again. 13 has a name for that second
+thing, a lost highlight, and making them deliberately at the moment of marking
+is the main ability getting worse.
+
+**Hit-testing blocks instead inverts the problem.** Take any paragraph the
+pointer is in, whole. Every mark is then a complete paragraph: long,
+distinctive, starting at a capital and ending on a full stop. That is better
+input for the matcher than a careful drag, so this makes finding a passage
+again *more* reliable, not less. The feature that looked like a risk to the
+main ability is an improvement to it.
+
+**And the gesture is one click, not a drawn shape.** Alt and a click. No
+overlay, no mode to enter and leave, nothing on screen that was not there
+before.
+
+**What was already there, and why it was not enough.** A browser triple-click
+already selects a paragraph, and Kona already put its bar up when it did. Two
+things were wrong with leaving it at that. It is three clicks for one
+intention. And the range a triple-click makes ends *past* the closing tag, so
+what got stored carried the indentation sitting between two blocks in the
+markup:
+
+```
+exact: "...so most tokens only talk to their neighbours.\n      \n      "
+```
+
+`collapseQuote` trims before it matches, so none of that ever stopped a
+highlight being found. It was still wrong in everything that *shows* a passage
+rather than searching it, the library and the Markdown export most of all. The
+range this builds starts on the first character that is not a space and ends
+after the last.
+
+**Only prose counts.** `p`, `li`, `blockquote`, the headings, `pre`,
+`figcaption`, `dd`, `dt`. A `div` and a `section` are deliberately left out:
+on a modern page either can wrap the whole article, and taking one whole would
+quietly keep the page instead of the passage.
+
+**It sets the selection and then does nothing else.** The gesture puts the
+range into the window selection and calls the ordinary capture. The bar, the
+pens, the note pad, what an active space does with it, what gets stored: one
+path, reached two ways. A paragraph taken this way cannot drift from one
+dragged by hand, because after the first instruction there is no second way
+for it to be.
+
+**It is a modifier, and 2g says modifiers are not enough.** That stands. 2g
+was about a gesture being the *only* route to something, which on an iPhone
+means no route at all. This is an accelerator over two routes that already
+exist and still do: drag it, or triple-click it. Nothing became
+keyboard-unreachable or phone-unreachable, because selecting a paragraph never
+needed this gesture in the first place. The phone gets the same idea when it
+gets a gesture of its own, and that is not this.
+
+**Multi-paragraph is the next increment, not this one.** Alt-click a second
+paragraph and take everything from the first through it. It is the thing
+originally asked for, and it is worth seeing whether one paragraph is already
+enough before building it.
+
 ## Where the code is behind the definitions
 
 `DEFINITIONS.md` describes Kona finished. This is the distance between that and
