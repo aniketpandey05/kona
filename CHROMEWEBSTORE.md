@@ -1,6 +1,6 @@
 # Chrome Web Store listing for Kona
 
-> Last updated: 2026-12-11 · Version 1.6.0
+> Last updated: 2026-12-11 · Version 1.7.0
 
 Everything needed to fill in the Developer Dashboard, so nothing has to be invented at
 submission time. Exclude this file from the uploaded ZIP.
@@ -19,7 +19,7 @@ other way round. All four are fixed here.
 
 | Send | Where it is | What it is for |
 | --- | --- | --- |
-| `kona-1.6.0-chrome.zip` | the [v1.6.0 release](https://github.com/aniketpandey05/kona/releases/tag/v1.6.0), or `.output/` after `npm run zip` | The package itself. Prefer the release copy: CI built it from the tagged commit, so it is the one the source can be checked against |
+| `kona-1.7.0-chrome.zip` | the [v1.7.0 release](https://github.com/aniketpandey05/kona/releases/tag/v1.7.0), or `.output/` after `npm run zip` | The package itself. Prefer the release copy: CI built it from the tagged commit, so it is the one the source can be checked against |
 | This file | `CHROMEWEBSTORE.md` | Every box on the submission form, already written |
 | Five screenshots | `docs/screenshots/*.png` | `web-page`, `chat-panel`, `library`, `spaces`, `space`. All 1280×800, which is one of the two sizes the store takes |
 | Two tiles | `docs/screenshots/` | `promo-tile.png` at 440×280, and `marquee.png` at 1400×560 for the carousel |
@@ -318,11 +318,11 @@ is that the extension does not work.
 - [x] Every permission has a specific justification above
 - [x] Privacy policy written and served over HTTPS
 - [x] No remote code, no analytics, no network requests
-- [x] Builds clean, 636 tests pass
+- [x] Builds clean, 644 tests pass
 - [x] Screenshots re-captured against the rebuilt interface, all five 1280×800
-- [x] Listing copy re-read against the build, line by line, at 1.6.0
+- [x] Listing copy re-read against the build, line by line, at 1.7.0
 - [x] The manifest carries the real web-app origin, not a placeholder
-- [x] ZIP built by CI from the tagged commit, `kona-1.6.0-chrome.zip`
+- [x] ZIP built by CI from the tagged commit, `kona-1.7.0-chrome.zip`
 - [ ] Privacy policy URL confirmed live, which needs the Pages deploy to have run
 - [ ] $5 one-off developer registration paid
 
@@ -347,6 +347,7 @@ The ZIP produced by `npm run zip` contains only the built extension, no `.git`, 
 
 | Version | Date | Summary |
 |---|---|---|
+| 1.7.0 | 2026-12-11 | Alt-click a second paragraph while the bar is up and the highlight runs from the first through it, as far as one screen reaches. |
 | 1.6.0 | 2026-12-11 | Alt-click takes a whole paragraph, and the passage kept is exactly the paragraph rather than the paragraph plus the blank space after it. |
 | 1.5.0 | 2026-12-10 | The account row left the library: there was nothing to sign in to, and it looked like somewhere you would. Settings and What's new are sidebar rows now, and Kona keeps no name for you. |
 | 1.4.9 | 2026-12-02 | Two overlapping bars when you select something already highlighted, the whole site name in the popup, and a design pass over the popup, the panel and the note card. |

@@ -9,7 +9,7 @@ not special.
 ### Installing
 
 The attached files carry the version in their names, so this release's are
-`kona-1.6.0-chrome.zip` and so on; a later release attaches its own.
+`kona-1.7.0-chrome.zip` and so on; a later release attaches its own.
 
 Chrome, Edge and Brave: download the `-chrome` zip, unzip it, then
 `chrome://extensions`, turn on developer mode, and **Load unpacked** on the
@@ -23,6 +23,21 @@ Your library lives on the web at
 <https://aniketpandey05.github.io/kona/app/>, and on a free account nothing
 leaves the device it was marked on.
 
+### New in 1.7.0
+
+**A run of paragraphs, one click at a time.** Alt-click a paragraph, then
+Alt-click another while the bar is still up, and the highlight reaches from
+the first through the second. Another click moves that far end again, up the
+page or down it. It is the same single passage a drag down the page would
+have taken, so it is found again the same way.
+
+**The run lasts as long as the bar does.** A plain click, Escape, a scroll,
+or marking the passage ends it, and the next Alt-click starts a new one.
+Nothing is remembered that is not on screen.
+
+**The welcome page's passage is two paragraphs**, so the run is something you
+can try there rather than only read about.
+
 ### New in 1.6.0
 
 **Hold Alt and click a paragraph to take the whole of it.** One click instead
@@ -32,9 +47,9 @@ was: the same bar, the same pens, the same note.
 
 **The passage that gets kept is exactly the paragraph.** A triple-click,
 which is what you had to use before, ends its selection past the end of the
-paragraph and takes the blank space after it along too. That never stopped a
-highlight being found again, and it did show up wherever the passage is
-printed rather than searched, in the library and in the Markdown export.
+paragraph and takes the blank space after it along too. Nothing you look at
+was ever any the worse for it; what it costs is a passage that is harder to
+find again on a copy of the page whose markup is laid out differently.
 
 **Nothing has gone.** Dragging works, triple-click works, and Alt-click is a
 faster way to the same thing rather than the only way to it.
