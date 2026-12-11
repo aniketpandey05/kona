@@ -167,10 +167,6 @@
   cursor: pointer;
 }
 
-.lib-nav-item:hover {
-  background: var(--kona-paper-sunken);
-}
-
 .lib-nav-item--on {
   font-weight: var(--kona-weight-semibold);
   color: var(--kona-paper-ink-heading);
@@ -344,7 +340,9 @@
 .lib-list {
   display: flex;
   flex-direction: column;
-  margin: 0;
+  /* Out by exactly the padding the rows gained, so the passages stay where
+     they were and only the tint and the hairline reach wider. */
+  margin: 0 calc(var(--kona-space-12) * -1);
   padding: 0;
   list-style: none;
 }
@@ -368,8 +366,44 @@
   display: flex;
   align-items: flex-start;
   gap: var(--kona-space-10);
-  padding: var(--kona-space-16) 2px;
+  /* 12 either side rather than 2, so the hover below has somewhere to sit
+     instead of stopping against the words. The list is pulled back out by the
+     same 12, so not one character moves. */
+  padding: var(--kona-space-16) var(--kona-space-12);
   border-bottom: 1px solid var(--kona-paper-line);
+  border-radius: var(--kona-radius-md);
+  transition: background 120ms ease;
+  /* One more thing is set on this row and is not here: the pen's size, down
+     with the rail that explains it, because the row and the passage have to
+     agree on that number and splitting it in two is how they stop agreeing. */
+}
+
+/*
+ * Which row you are on.
+ *
+ * The same tint the nav rows and the theme switch already use, for the same
+ * reason: it is what this screen means by *here*. A list of passages is the
+ * one place it was missing, and a long row of prose is where you most want to
+ * be told which one you are about to open.
+ */
+.lib-row:hover,
+.lib-nav-item:hover {
+  /*
+   * Not `--kona-paper-sunken`, which is what this app used for a hover
+   * everywhere and what a sunken *surface* is for. Against light paper it
+   * happens to read, and against the dark it is five values away from the
+   * page, so the rule was decoration rather than feedback. The ink at a few
+   * per cent moves the right way in both without either theme being named:
+   * lighter where the ink is light, darker where it is dark. `site.css` has
+   * mixed accent into a surface this way since it was written.
+   */
+  background: color-mix(in srgb, var(--kona-paper-ink) 5%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lib-row {
+    transition: none;
+  }
 }
 
 .lib-row:first-child {
@@ -393,6 +427,27 @@
 }
 
 /*
+ * And a link has to say so when you reach for it.
+ *
+ * It said nothing at all: pointing at the one thing on this screen that goes
+ * somewhere did not change it, and focusing it drew Chrome's own ring while
+ * the theme switch, the pen squares and both row controls draw Kona's. The
+ * passage was the only control here that never admitted to being one.
+ *
+ * The ring is here; the hover is on the row, further up this file, because
+ * the passage fills its row and two overlapping hover states would be saying
+ * the same thing twice. An underline was the other option and is wrong: a
+ * passage is four lines of serif prose, and underlining the whole of it on
+ * the way past turns a library into a page of hyperlinks.
+ */
+.lib-list a.kona-passage-text:focus-visible,
+.sp-list a.kona-passage-text:focus-visible {
+  outline: 2px solid var(--kona-accent);
+  outline-offset: 3px;
+  border-radius: var(--kona-radius-sm);
+}
+
+/*
  * The note keeps its edge and loses its fill, which is the judgement the slab
  * already made in `passage.css`: a filled note there "reads as another card".
  * It reads as one here too, now that the row has a hairline of its own, and
@@ -406,6 +461,39 @@
   --kona-passage-note-bg: transparent;
   --kona-passage-note-radius: 0;
   --kona-passage-note-pad: 0 0 0 var(--kona-space-12);
+}
+
+/*
+ * The pen, down the library's list: a rail rather than a dot.
+ *
+ * In the panel the dot is right. There is one passage in front of you and the
+ * colour has only to say which pen made it. A library is a column of thirty,
+ * and there the colour is the thing you read *down* rather than at, so it
+ * wants a line and not a point. Nothing new is invented for it: the size is
+ * the variable `passage.css` already exposes for a room to set, which is the
+ * same mechanism the slab uses, and the rail is the pen at full strength just
+ * as the dot was.
+ *
+ * Set in two places on purpose. On the passage, to beat the component's own
+ * value for its own subtree; on the row, because `.lib-row-where` reads the
+ * same variable to work out how far to indent, and the line under the words
+ * has to keep starting under the words.
+ */
+.lib-row,
+.lib-list .kona-passage {
+  --kona-passage-pen-size: 3px;
+}
+
+.lib-list .kona-passage-pen {
+  /* The row's own height, which is the passage and its note together: the
+     rail says where this highlight begins and ends, which is the other half
+     of what the hairline under it was doing alone. */
+  align-self: stretch;
+  height: auto;
+  /* It starts at the cap height of the first line rather than at the top of
+     the line box, so it looks level with the words instead of early. */
+  margin-top: 5px;
+  margin-bottom: 1px;
 }
 
 /*

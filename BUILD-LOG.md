@@ -1964,6 +1964,65 @@ first Alt-click, 482 after the second.
 
 ---
 
+## Three things the list was not saying
+
+Asked to make the library prettier, scoped to the library and to stay inside
+the design. The useful part of that scope is that it rules out the move you
+reach for first. Two of them, here.
+
+**What the file had already said no to.** The row controls looked like the
+obvious win: Archive and Delete on every row at once, twelve times down the
+page, reading as a list of controls rather than a list of passages. The
+standard fix is to hide them until the row is hovered, and the guidance Kona
+keeps for exactly this question hands you the pattern with the touch and
+keyboard cases already answered. The comment above that rule says not to, and
+gives the reason: 10 wants archive at least as easy to reach as delete, and a
+control revealed on hover is invisible at a glance even on a desktop. The rule
+underneath it was already doing the real work, which is to colour them quietly
+and bring them up when the row is reached for. Nothing to do. Reading the file
+is what stopped a decision being reversed by someone who had forgotten making
+it, which here was me.
+
+**The pen, as a rail.** In the panel the pen is a dot and that is right: one
+passage is in front of you and the colour has only to say which pen made it. A
+library is a column of thirty, and there the colour is what you read *down*,
+which wants a line and not a point. Nothing new was invented for it. The size
+is the variable `passage.css` already exposes for a room to override, which is
+the same mechanism the slab uses, so the change is three declarations and the
+component is untouched. Set in two places on purpose: on the passage, to beat
+the component's own value inside its own subtree, and on the row, because the
+line saying where a highlight came from reads the same variable to work out
+its indent and has to keep starting under the words.
+
+**A link that admitted to being one.** The passage in the library is an `<a>`
+and said nothing about it: pointing at the one thing on the screen that goes
+somewhere did not change it, and focusing it drew Chrome's own ring while the
+theme switch, the pen squares and both row controls drew Kona's. It now draws
+Kona's too. The hover went on the row rather than on the words, because the
+passage fills its row and two overlapping hover states say the same thing
+twice. An underline was the other option and is wrong here: a passage is four
+lines of serif prose, and underlining the whole of it on the way past turns a
+library into a page of hyperlinks.
+
+**A hover that reads on both papers.** The row had no hover at all, so the
+tint had to come from somewhere, and `--kona-paper-sunken` was what this app
+used everywhere else for it. Measured against the two papers it is five values
+from the dark one. Against light paper it reads; against dark it is
+decoration. The ink at five per cent moves the right way in both without
+either theme being named: lighter where the ink is light, darker where it is
+dark. The nav rows were on the same token for the same purpose and got the
+same fix, so the two hovers in this app are one rule.
+
+Nothing moved. The heading, the filter chips, the rail and the line under the
+passage all sit at 268 and the words at 283, which is the rail plus its gap;
+the rows gained twelve either side for the tint to sit in and the list was
+pulled back out by the same twelve, so the extra width is the tint and the
+hairline and not one character of text.
+
+What this pass did not touch: no token changed, no decision changed, and the
+DESIGN-LOG has nothing new in it. One file, and most of the diff is the
+argument rather than the rules.
+
 ## Where it stands
 
 | | |
