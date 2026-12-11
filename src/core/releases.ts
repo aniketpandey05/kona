@@ -20,6 +20,15 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '1.6.0',
+    notes: [
+      'Hold Alt and click a paragraph to take the whole of it, instead of dragging across it. Works on a list item, a heading or a quote too.',
+      'A paragraph taken that way is stored as exactly the paragraph. Selecting one with a triple-click used to keep the blank space after it as part of the passage, which showed up in the library and in the Markdown export.',
+      'The bar answers a tap straight away on a page that had not set itself up for phones, rather than a third of a second later.',
+      'Kona stops fading things in and out for anybody whose system asks for less movement.',
+    ],
+  },
+  {
     version: '1.5.0',
     notes: [
       'The account row is gone from the library. There has never been anywhere to sign in, and a row with your initials in a circle said otherwise every time you looked at it.',

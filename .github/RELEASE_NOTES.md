@@ -9,7 +9,7 @@ not special.
 ### Installing
 
 The attached files carry the version in their names, so this release's are
-`kona-1.5.0-chrome.zip` and so on; a later release attaches its own.
+`kona-1.6.0-chrome.zip` and so on; a later release attaches its own.
 
 Chrome, Edge and Brave: download the `-chrome` zip, unzip it, then
 `chrome://extensions`, turn on developer mode, and **Load unpacked** on the
@@ -23,8 +23,30 @@ Your library lives on the web at
 <https://aniketpandey05.github.io/kona/app/>, and on a free account nothing
 leaves the device it was marked on.
 
-### Changed in 1.5.0
+### New in 1.6.0
 
+**Hold Alt and click a paragraph to take the whole of it.** One click instead
+of a drag across four lines, and it works on a list item, a heading, a quote
+or a code block just as well. Everything after the click is what it always
+was: the same bar, the same pens, the same note.
+
+**The passage that gets kept is exactly the paragraph.** A triple-click,
+which is what you had to use before, ends its selection past the end of the
+paragraph and takes the blank space after it along too. That never stopped a
+highlight being found again, and it did show up wherever the passage is
+printed rather than searched, in the library and in the Markdown export.
+
+**Nothing has gone.** Dragging works, triple-click works, and Alt-click is a
+faster way to the same thing rather than the only way to it.
+
+**The bar answers a tap immediately on a phone**, on pages that had not set
+themselves up for phones, where it used to wait a third of a second first.
+
+**Less movement if you have asked your system for less movement.** The
+surfaces Kona draws over what you are reading now honour that setting, which
+Kona's own pages already did.
+
+### Changed in 1.5.0
 **The account row is gone.** At the foot of the library sidebar sat a circle
 with your initials, the words *Your name and backups*, and a menu behind
 them. Kona has never had anywhere to sign in, so the menu opened by saying
