@@ -208,6 +208,20 @@
   cursor: pointer;
 }
 
+/*
+ * The other tab, pointed at.
+ *
+ * It had nothing: a pill with a border and a pointer cursor that looked the
+ * same whether you were on it or not, which in a two-tab row means the only
+ * one you can act on is the only one that never answers. The same lift
+ * `note.css` gives its tags, because it is the same object — a small pill you
+ * press — and this panel should not have two ideas of what one does.
+ */
+.kona-panel-tab:hover {
+  color: var(--kona-slab-ink);
+  border-color: var(--kona-slab-ink-note);
+}
+
 .kona-panel-tab[aria-current='page'] {
   font-weight: var(--kona-weight-medium);
   color: var(--kona-mark-ink);

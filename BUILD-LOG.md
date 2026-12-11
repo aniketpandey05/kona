@@ -2023,6 +2023,55 @@ What this pass did not touch: no token changed, no decision changed, and the
 DESIGN-LOG has nothing new in it. One file, and most of the diff is the
 argument rather than the rules.
 
+## The same pass over the slab
+
+The panel and the bar, after the library. Less to do than expected, and the
+reason is worth writing down: `shadow.css` rings every button and link in the
+shadow root in the accent, so the whole surface already had the focus
+indicator the library was missing. What it did not have was the pointer.
+
+**The pens gave nothing back.** Four circles, the most-pressed controls Kona
+has, and hovered and not hovered were the same twenty-three pixels of colour.
+On a bar that appears over somebody else's page, where nothing around it is
+Kona's and the thing is gone again in a second, that is the worst place in
+the product to be silent. They now take a soft halo outside the circle, and
+go in under a press.
+
+Growing the pen was tried first, and the file had already answered it. The
+rule two lines above says the in-use pen is *ringed rather than merely
+bigger, so it reads as a state and not as the colour being slightly
+different*. On screen it was exactly that: thirteen per cent of twenty-three
+pixels is three, and three pixels reads as "is that bigger?" rather than as
+an answer. The halo went outside rather than on the edge for the same reason
+in reverse: two pixels of ink on the edge is already the pen you are marking
+in, so a hover that borrowed the shape would say "this is the one" about
+whichever pen the pointer happened to be over. Outside and soft against
+inside and hard, and the two compose: the in-use pen hovered shows both.
+
+**The panel's other tab had nothing either.** A pill with a border and a
+pointer cursor that looked the same on and off. In a two-tab row that means
+the only one you can act on is the only one that never answers. It takes the
+lift `note.css` already gives its tags, because it is the same object.
+
+**And one hard-coded white.** `.kona-bar-action` hovered to
+`rgba(255, 255, 255, 0.06)` in a file that is tokens everywhere else. It is
+the slab's own ink at six per cent now, which is the same quantity and the
+same sentence the library's rows say. The action also has a press, deeper
+than its hover, which it did not before.
+
+What was left alone, having gone and looked at it. The note's field drops the
+focus ring for a one-pixel accent border, which on paper is the weaker thing
+and on screen is a whole box edge in orange that nobody could miss. The
+note's pens hover by fading up from 55%, which the bar's pens cannot copy
+because the bar draws its pens at full strength by rule. And the quiet line
+offering a space is quiet on purpose, with three paragraphs above it saying
+why.
+
+One accident caught by its own test on the way: the transition belonged in
+the rule that decides what a pen is, and had been written as a second
+`.kona-bar-pen` eighty lines below the first. That is the exact shape
+`oneRulePerThing` exists for.
+
 ## Where it stands
 
 | | |
