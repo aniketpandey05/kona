@@ -7,6 +7,7 @@ import {
   setActiveSpaceId,
   watchActiveSpaceId,
 } from '../core/activeSpace';
+import { blockAt, rangeOverBlock } from '../core/block';
 import { debounce } from '../core/debounce';
 import { describeMessage, resolveMarks, type ResolvedMark } from '../core/locate';
 import type { PendingJump, RuntimeMessage } from '../core/messages';
@@ -1007,14 +1008,48 @@ export class KonaController {
 
   /** A plain click on highlighted text opens that highlight's note. */
   private onClick = (event: MouseEvent): void => {
-    if (!this.state.enabled || event.button !== 0 || !window.getSelection()?.isCollapsed) return;
+    if (!this.state.enabled || event.button !== 0) return;
     const ignored = event
       .composedPath()
       .some((node) => node instanceof Element && (node.localName === UI_TAG || node.matches(INTERACTIVE)));
     if (ignored) return;
+    // 26: Alt and a click takes the whole paragraph, whether or not something
+    // is selected already, so a drag that went wrong is one click from the
+    // passage you meant rather than a drag to do again.
+    if (event.altKey && this.selectWholeBlock(event.target)) return;
+    if (!window.getSelection()?.isCollapsed) return;
     const markId = this.markAt(event.clientX, event.clientY);
     if (markId) this.openCard(markId);
   };
+
+  /**
+   * 26: select the paragraph under the pointer, and let everything downstream
+   * believe it was dragged.
+   *
+   * It sets the selection and calls the ordinary capture rather than making a
+   * highlight itself. That is the whole design: the bar, the pens, the note
+   * pad, what a space does with it and what gets stored are one path, reached
+   * two ways, so a paragraph taken this way cannot drift from one dragged by
+   * hand. Returns whether it found a paragraph, so a plain Alt-click on the
+   * page's furniture falls through to what a click already does.
+   */
+  private selectWholeBlock(target: EventTarget | null): boolean {
+    if (!(target instanceof Node)) return false;
+    const message = this.adapter
+      .getMessages()
+      .find((each) => this.adapter.getContentRoot(each).contains(target));
+    if (!message) return false;
+    const block = blockAt(target, this.adapter.getContentRoot(message));
+    const range = block && rangeOverBlock(block);
+    const selection = window.getSelection();
+    if (!range || !selection) return false;
+    selection.removeAllRanges();
+    selection.addRange(range);
+    // Directly rather than waiting for selectionchange, which is async: the
+    // bar should be up by the time the finger leaves the button.
+    this.captureSelection();
+    return true;
+  }
 
   private markAt(x: number, y: number): string | undefined {
     // Pictures first: an outline sits over an image, and an image is usually
