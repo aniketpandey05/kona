@@ -7,7 +7,7 @@ import {
   setActiveSpaceId,
   watchActiveSpaceId,
 } from '../core/activeSpace';
-import { blockAt, rangeOverBlock } from '../core/block';
+import { blockAt, rangeOverBlocks } from '../core/block';
 import { debounce } from '../core/debounce';
 import { describeMessage, resolveMarks, type ResolvedMark } from '../core/locate';
 import type { PendingJump, RuntimeMessage } from '../core/messages';
@@ -234,6 +234,14 @@ export class KonaController {
   /** The picture each image highlight is currently sitting on (18). */
   private readonly images = new Map<string, HTMLImageElement>();
   private pending: PendingSelection | null = null;
+  /**
+   * 26a: the paragraph the current run of Alt-clicks started from, so the next
+   * one can grow the run rather than replace it. It lives exactly as long as
+   * the bar does, because `clearSelectionDraft` forgets it, which makes the
+   * rule the one already on screen: while the bar is up another Alt-click
+   * grows the run, and once it is down the next one starts again.
+   */
+  private tookFrom: Element | null = null;
   private unwatch: (() => void) | undefined;
   private openedAt = 0;
   private theme: Theme = 'system';
@@ -694,6 +702,7 @@ export class KonaController {
     this.unwatch = undefined;
     this.marks = [];
     this.pending = null;
+    this.tookFrom = null;
     this.cursor = -1;
     this.openedAt = Date.now();
     this.painter.clearFlash();
@@ -1001,6 +1010,7 @@ export class KonaController {
   };
 
   private clearSelectionDraft = (): void => {
+    this.tookFrom = null;
     if (!this.pending && !this.state.selection) return;
     this.pending = null;
     this.setState({ selection: null });
@@ -1015,7 +1025,8 @@ export class KonaController {
     if (ignored) return;
     // 26: Alt and a click takes the whole paragraph, whether or not something
     // is selected already, so a drag that went wrong is one click from the
-    // passage you meant rather than a drag to do again.
+    // passage you meant rather than a drag to do again. 26a: another one,
+    // while the bar is still up, grows the run to reach it.
     if (event.altKey && this.selectWholeBlock(event.target)) return;
     if (!window.getSelection()?.isCollapsed) return;
     const markId = this.markAt(event.clientX, event.clientY);
@@ -1032,6 +1043,12 @@ export class KonaController {
    * two ways, so a paragraph taken this way cannot drift from one dragged by
    * hand. Returns whether it found a paragraph, so a plain Alt-click on the
    * page's furniture falls through to what a click already does.
+   *
+   * 26a: and while the bar is still up, the next Alt-click grows the run from
+   * where it started rather than starting again, in either direction. The
+   * anchor is only trusted while it is still in this message, so a reply that
+   * rewrote itself mid-stream starts the run again instead of reaching for a
+   * paragraph that is no longer there.
    */
   private selectWholeBlock(target: EventTarget | null): boolean {
     if (!(target instanceof Node)) return false;
@@ -1039,8 +1056,11 @@ export class KonaController {
       .getMessages()
       .find((each) => this.adapter.getContentRoot(each).contains(target));
     if (!message) return false;
-    const block = blockAt(target, this.adapter.getContentRoot(message));
-    const range = block && rangeOverBlock(block);
+    const root = this.adapter.getContentRoot(message);
+    const block = blockAt(target, root);
+    if (!block) return false;
+    const from = this.tookFrom && root.contains(this.tookFrom) ? this.tookFrom : block;
+    const range = rangeOverBlocks(from, block);
     const selection = window.getSelection();
     if (!range || !selection) return false;
     selection.removeAllRanges();
@@ -1048,6 +1068,10 @@ export class KonaController {
     // Directly rather than waiting for selectionchange, which is async: the
     // bar should be up by the time the finger leaves the button.
     this.captureSelection();
+    // After the capture, because that is what cleared it. Only where the
+    // capture took: a paragraph with no words in it puts no bar up, and there
+    // is nothing to grow from.
+    this.tookFrom = this.pending ? from : null;
     return true;
   }
 

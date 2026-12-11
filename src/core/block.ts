@@ -25,11 +25,21 @@
  * exact: "...so most tokens only talk to their neighbours.\n      \n      "
  * ```
  *
- * `collapseQuote` trims before matching, so none of that stops a highlight
- * being found again. It is still wrong in everything that shows the passage
- * rather than searches it, the library and the Markdown export especially. The
- * range this builds starts at the first character that is not a space and ends
- * after the last, so the quote is the paragraph and nothing else.
+ * Nobody ever saw that, and the first version of this file claimed otherwise.
+ * `collapseQuote` trims before it matches; `snapshot` is `collapseSpace` of
+ * the exact, so the library and the Markdown export already showed the
+ * passage tidy; `cleanPassage` does the same for a text fragment link; and
+ * the painted rectangles come out identical either way, measured rather than
+ * assumed. What it actually costs is one thing: a stored quote carrying page
+ * indentation misses the literal match and lands on the whitespace pass
+ * instead, on any copy of the page whose markup is wrapped differently. The
+ * range this builds starts at the first character that is not a space and
+ * ends after the last, so the record is the paragraph and nothing else.
+ *
+ * **Why the gesture is worth having, then.** One click rather than three, on
+ * a list item or a heading or a code block where what a triple-click does
+ * varies, and it composes: a second Alt-click grows the run through a whole
+ * stretch of paragraphs, which no number of triple-clicks can do.
  */
 
 /**
@@ -85,5 +95,33 @@ export function rangeOverBlock(block: Element): Range | null {
   const range = doc.createRange();
   range.setStart(first.node, first.offset);
   range.setEnd(last.node, last.offset);
+  return range;
+}
+
+/**
+ * A range from one block through another, trimmed at both far ends.
+ *
+ * 26a: the same block twice is just that block, so Alt-clicking the paragraph
+ * you are already on changes nothing. Otherwise the two are put in the order
+ * they appear on the page rather than the order they were clicked, so growing
+ * a run upwards works exactly like growing it down.
+ *
+ * Everything between them comes with it. That is the point: a run is one
+ * contiguous passage, the same thing a drag down the page would have taken,
+ * and so still the one shape `quote.ts` and a text fragment link can hold.
+ */
+export function rangeOverBlocks(one: Element, two: Element): Range | null {
+  if (one === two) return rangeOverBlock(one);
+  const [first, last] =
+    one.compareDocumentPosition(two) & Node.DOCUMENT_POSITION_FOLLOWING ? [one, two] : [two, one];
+  const from = rangeOverBlock(first);
+  const to = rangeOverBlock(last);
+  // A block with no words in it is not an end to stop at. Keeping whichever
+  // one does have words means Alt-clicking an empty list item leaves the run
+  // you already had rather than throwing it away.
+  if (!from || !to) return from ?? to;
+  const range = first.ownerDocument.createRange();
+  range.setStart(from.startContainer, from.startOffset);
+  range.setEnd(to.endContainer, to.endOffset);
   return range;
 }
