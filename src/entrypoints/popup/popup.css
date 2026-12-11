@@ -83,6 +83,25 @@ body {
   border: 1px solid var(--kona-paper-line-strong);
   border-radius: var(--kona-radius-md);
   cursor: pointer;
+  transition: background 120ms ease;
+}
+
+/*
+ * The whole row is the label, so the whole row is the target, and it said
+ * nothing when you pointed at it.
+ *
+ * Of everything in this window that matters, this matters most: until this
+ * switch is thrown Kona does nothing on the page behind it, and the row is a
+ * three-hundred-pixel band that gave no sign it could be clicked anywhere but
+ * on the switch at its left end. People aim at the switch because the row
+ * never told them they did not have to.
+ *
+ * The ink at five per cent, into the raised surface rather than over it,
+ * because this row has a fill of its own to mix with. Same quantity and same
+ * sentence as the library's rows and the bar's actions.
+ */
+.pop-toggle:hover {
+  background: color-mix(in srgb, var(--kona-paper-ink) 5%, var(--kona-paper-raised));
 }
 
 .pop-toggle input {
@@ -204,8 +223,12 @@ body {
   transition: background 120ms ease;
 }
 
+/* Not `--kona-paper-sunken`, which against this window's dark paper is five
+   values from it and so was a hover you had to go looking for. The same ink
+   mix the row above uses, over the card rather than into it, because this one
+   has no fill of its own. */
 .pop-library:hover {
-  background: var(--kona-paper-sunken);
+  background: color-mix(in srgb, var(--kona-paper-ink) 5%, transparent);
 }
 
 .pop-library:focus-visible {
@@ -244,4 +267,19 @@ body {
   border-radius: 1px;
   opacity: 0.5;
   transform: rotate(-45deg);
+}
+
+/*
+ * As in `panel.css`, `note.css` and `bar.css`: the states stay, they just
+ * stop being faded and slid into. The switch's knob is the only thing in this
+ * window that actually travels.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .pop-theme,
+  .pop-toggle,
+  .pop-switch,
+  .pop-switch::after,
+  .pop-library {
+    transition: none;
+  }
 }

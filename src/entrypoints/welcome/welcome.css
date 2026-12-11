@@ -105,6 +105,15 @@ body {
   border-radius: var(--kona-radius-pill);
   opacity: 0.5;
   cursor: pointer;
+  transition: opacity 120ms ease;
+}
+
+/* Up to full, which is what `note.css` does with the pens in the note pad and
+   for the same reason: these are faded at rest, so the fade is what there is
+   to answer with. The ring is still what says which one is chosen, so coming
+   up to full says "this one is under the pointer" and nothing more. */
+.wel-pen:hover {
+  opacity: 1;
 }
 
 .wel-pen--on {
@@ -210,6 +219,28 @@ body {
   border: 0;
   border-radius: var(--kona-radius-md);
   cursor: pointer;
+  transition:
+    box-shadow 120ms ease,
+    transform 120ms ease;
+}
+
+/*
+ * A halo, and the fill left exactly where it is.
+ *
+ * Brightening it to `--kona-accent` was the obvious hover and is the one
+ * thing this button must not do. The fill is a separate token from the accent
+ * because text sits on it, and `--kona-accent-fill-ink` on the brighter value
+ * falls under the contrast a line of normal text needs: a hover that makes
+ * the words harder to read is not a hover. So the colour does not move at
+ * all, and what answers is a ring outside it, which is the same thing the
+ * bar's pens say with the same shape.
+ */
+.wel-button:hover {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--kona-accent) 32%, transparent);
+}
+
+.wel-button:active {
+  transform: scale(0.98);
 }
 
 .wel-inline-button {
@@ -224,6 +255,15 @@ body {
   cursor: pointer;
 }
 
+/* The link colour has a hover value of its own and this is what it is for.
+   The edge comes with it, because a border left at the paper's line while the
+   words brighten reads as the text changing its mind rather than the button
+   answering. */
+.wel-inline-button:hover {
+  color: var(--kona-accent-link-hover);
+  border-color: var(--kona-accent-link);
+}
+
 .wel-link {
   padding: 0;
   font: inherit;
@@ -236,4 +276,34 @@ body {
 
 .wel-link:hover {
   color: var(--kona-accent-link-hover);
+}
+
+/*
+ * Kona's ring, on everything in this page that takes focus.
+ *
+ * `shadow.css` has done this for the content script's whole root since it was
+ * written, and the library's passage got it last. This page had nothing, so
+ * what a keyboard saw here was Chrome's own ring: correct, visible, and not
+ * Kona's, on the one page the extension opens by itself the first time
+ * somebody installs it.
+ *
+ * One rule for every control rather than four, because there is no case here
+ * where a ring would be wrong, and the version of this that names each one is
+ * the version where the fifth control added later is the one that has none.
+ */
+.wel button:focus-visible,
+.wel a:focus-visible {
+  outline: 2px solid var(--kona-accent);
+  outline-offset: 2px;
+}
+
+/*
+ * As everywhere else: the states stay, they stop being faded and squeezed
+ * into. The button's press is the only thing on this page that travels.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .wel-pen,
+  .wel-button {
+    transition: none;
+  }
 }

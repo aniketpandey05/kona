@@ -2072,6 +2072,55 @@ the rule that decides what a pen is, and had been written as a second
 `.kona-bar-pen` eighty lines below the first. That is the exact shape
 `oneRulePerThing` exists for.
 
+## The last two rooms
+
+The popup and the welcome page, which are the two surfaces somebody meets
+before they have ever used Kona: the popup is where the permission is granted
+and the welcome page opens by itself on install. Both are Kona's own paper,
+and neither had had this pass.
+
+**The permission row said nothing when pointed at.** The whole row is the
+label, so the whole three-hundred-pixel band is the target, and the only
+thing that looked clickable was the switch at its left end. Nothing in this
+window matters more: until that switch is thrown Kona does nothing at all on
+the page behind it. People aim at the switch because the row never told them
+they did not have to. It lifts now, the ink at five per cent mixed into its
+own raised fill rather than laid over it, because unlike the library's rows
+this one has a fill to mix with.
+
+**And the same `--kona-paper-sunken` hover, in the same shape.** The popup's
+Library row had it too, and against this window's dark paper it is the five
+values it was in the library: a hover you had to go looking for. Same fix,
+and now the popup, the library and the slab all say it the same way.
+
+**The welcome page had one hover rule in two hundred and thirty-nine lines.**
+Its pens come up to full, which is what `note.css` does with the pens in the
+note pad and the right answer for the same reason: they are faded at rest, so
+the fade is what there is to answer with, and the ring still says which one
+is chosen.
+
+The button was the interesting one. Brightening the fill to `--kona-accent`
+is the obvious hover for an accent button and is the one thing this button
+must not do: the fill is a separate token from the accent *because text sits
+on it*, and `--kona-accent-fill-ink` on the brighter value drops under the
+contrast a line of normal text needs. A hover that makes the words harder to
+read is not a hover. So the colour does not move at all and a ring answers
+outside it, which is the shape the bar's pens already use for the same
+sentence. The press goes in by two per cent.
+
+**And Kona's ring, on a page that had Chrome's.** `shadow.css` has ringed the
+whole content-script root since it was written and the library's passage got
+it earlier today; this page had nothing of its own, so what a keyboard saw on
+the one page the extension opens by itself was the browser's ring rather than
+Kona's. One rule for every button and link in the page rather than four
+named ones, because there is no control here where a ring would be wrong, and
+the version that names each one is the version where the fifth control added
+next year is the one with none.
+
+Both files also got the reduced-motion block the slab's three stylesheets
+have had all along. The popup's switch knob and the welcome button's press
+are the only two things in either page that actually travel.
+
 ## Where it stands
 
 | | |
