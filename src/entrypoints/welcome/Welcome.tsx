@@ -1,6 +1,6 @@
 import { browser, storage } from '#imports';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { blockAt, rangeOverBlock } from '../../core/block';
+import { blockAt, rangeOverBlocks } from '../../core/block';
 import { HighlightPainter } from '../../core/painter';
 import { COMING, RELEASES } from '../../core/releases';
 import type { RuntimeMessage } from '../../core/messages';
@@ -144,10 +144,21 @@ function FirstTime({ onFinish }: { onFinish: () => void }) {
  * page (3e), so the whole loop is teachable before a single permission is
  * asked for.
  */
+/**
+ * Smooth, unless the system has been asked for less movement. The content
+ * script has honoured that since it had a jump to honour it on; this page is
+ * the other place Kona moves the view for you, and it was not asking.
+ */
+function scroll(): ScrollBehavior {
+  return matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+}
+
 function RoundTrip() {
-  const passage = useRef<HTMLParagraphElement>(null);
+  const passage = useRef<HTMLDivElement>(null);
   const painter = useRef<HighlightPainter | null>(null);
   const kept = useRef<Range | null>(null);
+  /** 26a: which paragraph the current run of Alt-clicks started from. */
+  const tookFrom = useRef<Element | null>(null);
   const [step, setStep] = useState<'mark' | 'away' | 'found'>('mark');
   const [pen, setPen] = useState<HighlightColor>('yellow');
 
@@ -165,12 +176,16 @@ function RoundTrip() {
    */
   const mark = (event: MouseEvent) => {
     const selection = window.getSelection();
+    if (!event.altKey) tookFrom.current = null;
     if (event.altKey && passage.current) {
-      const block = blockAt(event.target as Node, passage.current);
-      const whole = block && rangeOverBlock(block);
+      const root = passage.current;
+      const block = blockAt(event.target as Node, root);
+      const from = tookFrom.current && root.contains(tookFrom.current) ? tookFrom.current : block;
+      const whole = block && from && rangeOverBlocks(from, block);
       if (whole && selection) {
         selection.removeAllRanges();
         selection.addRange(whole);
+        tookFrom.current = from;
       }
     }
     if (!selection || selection.isCollapsed || !selection.rangeCount) return;
@@ -185,7 +200,7 @@ function RoundTrip() {
   const findIt = () => {
     const range = kept.current;
     if (!range) return;
-    range.startContainer.parentElement?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    range.startContainer.parentElement?.scrollIntoView({ block: 'center', behavior: scroll() });
     painter.current?.flashRange(range, 1200);
     setStep('found');
   };
@@ -226,18 +241,28 @@ function RoundTrip() {
         ))}
       </div>
 
-      <p ref={passage} class="wel-passage" onMouseUp={mark}>
-        An amoeba moves by extending a pseudopod, a temporary projection of the
-        cell body, and then flowing the rest of itself into the space the
-        projection has made. The outer layer stiffens into a gel while the
-        interior stays fluid, and pressure from the stiffened region drives the
-        fluid forward. Nothing about the shape is permanent.
-      </p>
+      {/* Two paragraphs, so the run of them is something you can try here and
+          not only read about. */}
+      <div ref={passage} class="wel-passage" onMouseUp={mark}>
+        <p>
+          An amoeba moves by extending a pseudopod, a temporary projection of
+          the cell body, and then flowing the rest of itself into the space the
+          projection has made. The outer layer stiffens into a gel while the
+          interior stays fluid, and pressure from the stiffened region drives
+          the fluid forward. Nothing about the shape is permanent.
+        </p>
+        <p>
+          Watch one for a minute and the outline it holds is never the outline
+          it had. What moves is the flow; the outline is only where the flow
+          happened to stop.
+        </p>
+      </div>
 
       <ol class="wel-steps">
         <li class={step === 'mark' ? 'wel-step wel-step--now' : 'wel-step wel-step--done'}>
           Select any words above. They are marked as you let go. Hold Alt and
-          click to take a whole paragraph.
+          click to take a whole paragraph, and Alt-click the other one to take
+          both.
         </li>
         <li class={step === 'away' ? 'wel-step wel-step--now' : step === 'found' ? 'wel-step wel-step--done' : 'wel-step'}>
           Now go somewhere else, the way you would close a tab.
@@ -245,7 +270,7 @@ function RoundTrip() {
             <button
               type="button"
               class="wel-inline-button"
-              onClick={() => scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' })}
+              onClick={() => scrollTo({ top: document.body.scrollHeight, behavior: scroll() })}
             >
               Scroll away
             </button>

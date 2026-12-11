@@ -126,6 +126,16 @@ body {
   cursor: text;
 }
 
+/* The box is one passage made of two paragraphs, so the gap between them is
+   the paragraph gap and the box's own padding stays where it was. */
+.wel-passage p {
+  margin: 0;
+}
+
+.wel-passage p + p {
+  margin-top: var(--kona-space-16);
+}
+
 .wel-steps {
   margin: var(--kona-space-16) 0 0;
   padding-left: var(--kona-space-20);
