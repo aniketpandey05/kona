@@ -1,14 +1,41 @@
-import type { JSX } from 'preact';
+import type { JSX, RefObject } from 'preact';
+import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import type { KonaController, NoteCardState, ViewState } from '../content/controller';
 import { penToUse } from '../core/palette';
 import { penOf } from '../core/pens';
 import type { Mark, PenId } from '../core/types';
-
-
+import { useFocusBack, useFocusKept } from './focus';
 
 /** Enough to decide whether the bar fits under the selection or has to go above it. */
 const BAR_HEIGHT = 37;
 const BAR_GAP = 10;
+/** What is left between the bar and the edge of the window. */
+const BAR_EDGE = 8;
+
+/**
+ * Keep the whole bar in the window.
+ *
+ * It starts where the words do, and near the right edge of a page that put
+ * Note, and the × that takes a highlight out of a space, off the screen. How
+ * wide it is depends on the pens and on the name of a space, so it is measured
+ * once it is drawn and before it is seen, rather than guessed at.
+ */
+function useInsideWindow(bar: RefObject<HTMLElement>, left: number): void {
+  useLayoutEffect(() => {
+    const here = bar.current;
+    if (!here) return;
+    const room = document.documentElement.clientWidth || innerWidth;
+    const furthest = Math.max(BAR_EDGE, room - here.offsetWidth - BAR_EDGE);
+    here.style.setProperty('--kona-bar-left', `${Math.min(left, furthest)}px`);
+    // On a phone the mark stands above the bar (panel.css), which has a second
+    // row where a space is named.
+    here.parentElement?.style.setProperty('--kona-bar-height', `${here.offsetHeight}px`);
+  });
+}
+
+/** The pen it is in already, or the first thing on the bar. */
+const firstOn = (bar: HTMLElement) =>
+  bar.querySelector<HTMLElement>('.kona-bar-pen--in-use') ?? bar.querySelector('button');
 
 interface BarProps {
   top: number;
@@ -23,16 +50,51 @@ interface BarProps {
   inSpace?: { name: string; onKeepOut: () => void };
   /** The palette, which is a set of pens you add to (12). */
   pens: PenId[];
+  /** What the bar is for, for somebody who cannot see where it is sitting. */
+  label: string;
+  /** Opened from the keyboard, so the keyboard goes to it. */
+  takeFocus?: boolean;
+  onEscape: () => void;
 }
 
 /**
  * The bar itself. Six inputs, each doing one thing, because the five copies
  * 3b replaced became five copies by growing a prop at a time.
  */
-function Bar({ top, left, inUse, onPick, onNote, onDelete, inSpace, pens }: BarProps): JSX.Element {
+function Bar({
+  top,
+  left,
+  inUse,
+  onPick,
+  onNote,
+  onDelete,
+  inSpace,
+  pens,
+  label,
+  takeFocus,
+  onEscape,
+}: BarProps): JSX.Element {
+  const bar = useRef<HTMLDivElement>(null);
+  useInsideWindow(bar, left);
+  useFocusBack(bar);
+  useFocusKept(bar, firstOn);
+  // Onto the pen in use, so that Enter pressed once too often changes nothing.
+  // It went to the first pen, and that second press repainted the highlight.
+  useEffect(() => {
+    if (takeFocus && bar.current) firstOn(bar.current)?.focus({ preventScroll: true });
+  }, [takeFocus]);
+
   return (
     <div
+      ref={bar}
       class="kona-bar"
+      role="group"
+      aria-label={label}
+      // Answered here as well as on the page. Keys pressed inside Kona are
+      // kept from the site's own shortcuts, so the page never hears this one.
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') onEscape();
+      }}
       // Handed over as custom properties rather than as top and left, because
       // on a phone the bar is fixed to the foot of the screen (22) and an
       // inline `top` would beat the rule that puts it there.
@@ -128,24 +190,15 @@ export function SelectionBar({
     ? selection.bottom + BAR_GAP
     : Math.max(BAR_GAP, selection.top - BAR_HEIGHT - BAR_GAP);
 
-  if (selection.streaming) {
-    return (
-      <div
-        class="kona-bar"
-        style={
-          { '--kona-bar-top': `${top}px`, '--kona-bar-left': `${selection.left}px` } as never
-        }
-      >
-        <span class="kona-bar-wait">Wait for the reply to finish</span>
-      </div>
-    );
-  }
+  if (selection.streaming) return <WaitBar top={top} left={selection.left} />;
 
   return (
     <Bar
       top={top}
       left={selection.left}
       pens={pens}
+      label="Highlight what you selected"
+      onEscape={() => controller.dismiss()}
       // Deliberately no `inUse` here. On the bar for a highlight you already
       // made, a ringed pen means *this is the colour it is*. Ringing one here
       // to mean *this is the colour Note would use* gives the same mark two
@@ -153,6 +206,20 @@ export function SelectionBar({
       onPick={(color) => void controller.highlight(color)}
       onNote={() => void controller.highlight(penToUse(pens, lastPen), { withNote: true })}
     />
+  );
+}
+
+function WaitBar({ top, left }: { top: number; left: number }): JSX.Element {
+  const bar = useRef<HTMLDivElement>(null);
+  useInsideWindow(bar, left);
+  return (
+    <div
+      ref={bar}
+      class="kona-bar"
+      style={{ '--kona-bar-top': `${top}px`, '--kona-bar-left': `${left}px` } as never}
+    >
+      <span class="kona-bar-wait">Wait for the reply to finish</span>
+    </div>
   );
 }
 
@@ -182,6 +249,9 @@ export function MarkBar({
       top={card.position.top}
       left={card.position.left}
       pens={pens}
+      label="This highlight"
+      takeFocus={card.takeFocus}
+      onEscape={() => controller.dismiss()}
       inUse={mark.color}
       inSpace={
         inSpace ? { name: inSpace, onKeepOut: () => void controller.keepOutOfSpace(mark.id) } : undefined

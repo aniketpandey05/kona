@@ -1,12 +1,15 @@
-import { useEffect, useState } from 'preact/hooks';
+import type { RefObject } from 'preact';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { storage } from '#imports';
 import { ago } from '../core/ago';
 import { imageKey } from '../core/image';
-import type { ActiveSpaceState, KonaController, ViewState } from '../content/controller';
+import { REPORT_URL } from '../core/report';
+import type { ActiveSpaceState, KonaController, PanelItem, ViewState } from '../content/controller';
 import type { Space } from '../core/spaces';
 import { loadSpaces, watchSpaces } from '../core/store';
 import type { Mark } from '../core/types';
 import { Passage } from '../design/Passage';
+import { useFocusKept } from './focus';
 import { KonaMark } from './KonaMark';
 
 /**
@@ -31,11 +34,20 @@ export function Panel({ state, controller }: Props) {
   const [tab, setTab] = useState<'page' | 'space'>('page');
   const count = state.items.length;
   const space = state.activeSpace;
+  const blind = state.health === 'no-messages';
+  const missing = state.items.filter((each) => !each.found);
+  const here = state.items.filter((each) => each.found);
+  // A chat keeps only part of itself on the page, so not being able to see a
+  // passage there is the ordinary case and not news. It is only gone once
+  // somebody has asked for it and the whole chat has been looked through.
+  const away = state.noun === 'chat' ? missing.filter((each) => !each.sought) : [];
   // What the matcher could not find on this page, kept apart from what it
   // could (13). Live rather than stored: a page that was rewritten can be
-  // rewritten back, and a highlight found again is not rotted.
-  const lost = state.items.filter((each) => !each.found);
-  const here = state.items.filter((each) => each.found);
+  // rewritten back, and a highlight found again is not rotted. Nothing is
+  // said while the page is still arriving, and nothing at all while Kona
+  // cannot read it, because then it has not looked.
+  const lost = blind || !state.settled ? [] : missing.filter((each) => !away.includes(each));
+  const quiet = missing.filter((each) => !away.includes(each) && !lost.includes(each));
 
   // The space tab does not exist at all unless a space is active (2f), so if
   // the space is cleared while it is showing, fall back rather than show an
@@ -43,6 +55,49 @@ export function Panel({ state, controller }: Props) {
   useEffect(() => {
     if (!space && tab === 'space') setTab('page');
   }, [space, tab]);
+
+  /**
+   * The keyboard goes in with you and comes back out with you.
+   *
+   * Opening replaces the mark with the panel and closing replaces it back, so
+   * the thing that had the keyboard is gone both times. Only for somebody who
+   * is using one: taking it from a page you are reading with a mouse would
+   * stop the page's own keys working.
+   */
+  const panel = useRef<HTMLDivElement>(null);
+  const mark = useRef<HTMLButtonElement>(null);
+  const follow = useRef<typeof panel | typeof mark | null>(null);
+  useEffect(() => {
+    if (!follow.current?.current) return;
+    follow.current.current.focus({ preventScroll: true });
+    follow.current = null;
+  }, [open]);
+
+  const show = (event: MouseEvent) => {
+    follow.current = pressedByKey(event) ? panel : null;
+    setOpen(true);
+  };
+  const held = useFocusKept(panel, (box) => box);
+  const hide = () => {
+    // Closed with the mouse, the × has the keyboard too, and handing it on to
+    // the mark would have the next Space open this again instead of scrolling.
+    follow.current = held.current ? mark : null;
+    // Whatever the pointer was resting on goes without saying goodbye, and its
+    // words would stay lit on the page.
+    controller.preview(null);
+    setOpen(false);
+  };
+
+  /**
+   * Going to a highlight from the sheet closes it.
+   *
+   * Below 840px this lies over the foot of the window (2h), and the words land
+   * in the middle of it, which is underneath. You asked to see them.
+   */
+  const go = (then: () => void) => {
+    if (matchMedia(SHEET).matches) hide();
+    then();
+  };
 
   /**
    * Escape closes it.
@@ -53,23 +108,38 @@ export function Panel({ state, controller }: Props) {
    * a selection both answer Escape before this does, so one press closes the
    * thing you are actually in rather than the room around it. Press it again
    * and the room closes.
+   *
+   * This half is for a keyboard that is out on the page. The panel answers for
+   * itself below, because a key pressed in here is kept from the site's own
+   * shortcuts and so never reaches the document at all. That was the state in
+   * which Escape did nothing: the one where you were using it.
    */
   useEffect(() => {
     if (!open || state.selection || state.card) return;
-    const close = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
+    const close = (event: Event) => {
+      if ((event as KeyboardEvent).key === 'Escape' && !panel.current?.contains(event.target as Node)) hide();
     };
+    // The layer too, for the rest of Kona that is not the panel: Undo is.
+    const layer = panel.current?.getRootNode();
     document.addEventListener('keydown', close);
-    return () => document.removeEventListener('keydown', close);
+    if (layer !== document) layer?.addEventListener('keydown', close);
+    return () => {
+      document.removeEventListener('keydown', close);
+      layer?.removeEventListener('keydown', close);
+    };
   }, [open, state.selection, state.card]);
 
   if (!open) {
     return (
       <button
+        ref={mark}
         type="button"
-        class={count > 0 ? 'kona-rest kona-rest--counted' : 'kona-rest'}
-        onClick={() => setOpen(true)}
-        aria-label={count > 0 ? `Kona, ${count} on this page` : 'Kona'}
+        class={`kona-rest${count > 0 ? ' kona-rest--counted' : ''}${blind ? ' kona-rest--blind' : ''}`}
+        onClick={show}
+        aria-label={[
+          count > 0 ? `Kona, ${count} on this ${state.noun}` : 'Kona',
+          ...(blind ? ['does not recognise this page'] : []),
+        ].join(', ')}
       >
         <KonaMark size={count > 0 ? 20 : 17} />
         {count > 0 && <span class="kona-rest-count">{count}</span>}
@@ -84,7 +154,18 @@ export function Panel({ state, controller }: Props) {
   return (
     // kona-slab is what tells the shared passage which room it is in. It is set
     // here, once, rather than passed to every passage, see design/passage.css.
-    <div class="kona-panel kona-slab" role="dialog" aria-label="Kona, on this page">
+    <div
+      ref={panel}
+      class="kona-panel kona-slab"
+      role="dialog"
+      aria-label={`Kona, on this ${state.noun}`}
+      tabIndex={-1}
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape') return;
+        if (state.selection || state.card) controller.dismiss();
+        else hide();
+      }}
+    >
       <div class="kona-panel-head">
         <KonaMark size={19} />
         <span class="kona-panel-name">Kona</span>
@@ -96,7 +177,7 @@ export function Panel({ state, controller }: Props) {
           type="button"
           class="kona-panel-close"
           aria-label="Close the panel"
-          onClick={() => setOpen(false)}
+          onClick={hide}
         >
           ×
         </button>
@@ -117,7 +198,7 @@ export function Panel({ state, controller }: Props) {
             aria-current={tab === 'page' ? 'page' : undefined}
             onClick={() => setTab('page')}
           >
-            This page {count}
+            This {state.noun} {count}
           </button>
           <button
             type="button"
@@ -130,76 +211,135 @@ export function Panel({ state, controller }: Props) {
         </div>
       )}
 
-      {tab === 'page' ? (
-        count === 0 ? (
-          <p class="kona-panel-none">Nothing kept on this page yet.</p>
+      {/* One box that scrolls, with everything in it. The two lists used to
+          scroll apart and shrink together, so three passages you could go to
+          were a sliver above twelve you could not see, and a page that had
+          lost ten pushed the one it still had off the foot of the panel. */}
+      <div class="kona-panel-body">
+        {/* Said where you would look for it, and instead of *nothing kept* or
+            *this page has changed*, which is what a chat whose layout had moved
+            used to be told. Both were untrue and neither was the site's fault
+            being admitted to. */}
+        {tab === 'page' && blind && (
+          <section class="kona-lost" aria-label="Kona does not recognise this page">
+            <p class="kona-lost-head">Kona does not recognise this page</p>
+            <p class="kona-lost-says">
+              The site may have changed how it is built. You can still highlight
+              here, and everything you kept is safe in your library.{' '}
+              <a class="kona-lost-report" href={REPORT_URL} target="_blank" rel="noopener noreferrer">
+                Tell us
+              </a>{' '}
+              and it gets fixed sooner.
+            </p>
+          </section>
+        )}
+
+        {tab === 'page' ? (
+          count === 0 ? (
+            <p class="kona-panel-none">Nothing kept on this {state.noun} yet.</p>
+          ) : (
+            <>
+              {/* 13: the failure of the one thing Kona promises, said in place.
+                  It goes first and it is not a footnote on a row, because what
+                  was lost is the *landing, not the quote*: the passage is still
+                  yours, still searchable, still in its space. Kona copied it
+                  when you kept it. */}
+              {lost.length > 0 && (
+                <section class="kona-lost" aria-label={`This ${state.noun} has changed`}>
+                  <p class="kona-lost-head">This {state.noun} has changed</p>
+                  <p class="kona-lost-says">
+                    {lost.length === 1
+                      ? 'The passage you kept is not in it any more. You still have the passage.'
+                      : 'The passages you kept are not in it any more. You still have them.'}
+                  </p>
+                  <ul class="kona-panel-list">
+                    {lost.map(({ mark }) => (
+                      <li key={mark.id}>
+                        {/* Not a button: there is nothing on this page to land
+                            on, and a row that looks clickable and does nothing
+                            is worse than one that does not. */}
+                        <div class="kona-panel-card kona-panel-card--lost">
+                          <Passage
+                            color={mark.color}
+                            text={mark.label || mark.snapshot}
+                            note={mark.note}
+                          />
+                          <p class="kona-lost-kept">
+                            kept {ago(mark.createdAt)} · still searchable
+                            {space?.items.some((each) => each.id === mark.id)
+                              ? ` · still in ${space.name}`
+                              : ''}
+                          </p>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+              {lost.length > 0 && here.length > 0 && (
+                <p class="kona-lost-after">Still here on this {state.noun}</p>
+              )}
+              <Cards items={[...here, ...quiet]} controller={controller} go={go} />
+              {/* Further up the same chat, or further down. Each one is still a
+                  way there: pressing it is what makes Kona go and look. */}
+              {away.length > 0 && (
+                <>
+                  <p class="kona-lost-after">Elsewhere in this chat</p>
+                  <Cards items={away} controller={controller} go={go} />
+                </>
+              )}
+            </>
+          )
+        ) : space && space.items.length === 0 ? (
+          <p class="kona-panel-none">Nothing in {space.name} yet.</p>
         ) : (
-          <>
-            {/* 13: the failure of the one thing Kona promises, said in place.
-                It goes first and it is not a footnote on a row, because what
-                was lost is the *landing, not the quote*: the passage is still
-                yours, still searchable, still in its space. Kona copied it
-                when you kept it. */}
-            {lost.length > 0 && (
-              <section class="kona-lost" aria-label="This page has changed">
-                <p class="kona-lost-head">This page has changed</p>
-                <p class="kona-lost-says">
-                  {lost.length === 1
-                    ? 'The passage you kept is not in it any more. You still have the passage.'
-                    : 'The passages you kept are not in it any more. You still have them.'}
-                </p>
-                <ul class="kona-panel-list">
-                  {lost.map(({ mark }) => (
-                    <li key={mark.id}>
-                      {/* Not a button: there is nothing on this page to land
-                          on, and a row that looks clickable and does nothing
-                          is worse than one that does not. */}
-                      <div class="kona-panel-card kona-panel-card--lost">
-                        <Passage
-                          color={mark.color}
-                          text={mark.label || mark.snapshot}
-                          note={mark.note}
-                        />
-                        <p class="kona-lost-kept">
-                          kept {ago(mark.createdAt)} · still searchable
-                          {space?.items.some((each) => each.id === mark.id)
-                            ? ` · still in ${space.name}`
-                            : ''}
-                        </p>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
-            {lost.length > 0 && here.length > 0 && (
-              <p class="kona-lost-after">Still here on this page</p>
-            )}
-            <ul class="kona-panel-list">
-              {here.map(({ mark }) => (
-                <li key={mark.id}>
-                  <Card
-                    mark={mark}
-                    onClick={() => controller.jump(mark.id)}
-                    onPreview={(on) => controller.preview(on ? mark.id : null)}
-                  />
-                </li>
-              ))}
-            </ul>
-          </>
-        )
-      ) : space && space.items.length === 0 ? (
-        <p class="kona-panel-none">Nothing in {space.name} yet.</p>
-      ) : (
-        <ul class="kona-panel-list">
-          {space?.items.map((mark) => (
-            <li key={mark.id}>
-              <Card mark={mark} onClick={() => controller.openMark(mark)} />
-            </li>
-          ))}
-        </ul>
-      )}
+          <ul class="kona-panel-list">
+            {space?.items.map((mark) => (
+              <li key={mark.id}>
+                <Card mark={mark} onClick={() => go(() => controller.openMark(mark))} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </div>
+  );
+}
+
+/** A button pressed with Enter or Space says so by counting no clicks. */
+const pressedByKey = (event: MouseEvent) => event.detail === 0;
+
+/** Where the panel is a sheet over the page: the width in panel.css (2h). */
+const SHEET = '(max-width: 839px)';
+
+/**
+ * Highlights you can go to.
+ *
+ * From the keyboard, going to one also opens its bar. The bar is where colour,
+ * note and delete live (10c) and a tap on the painted words was the only way
+ * to it, so without a mouse a highlight could be made and never changed.
+ */
+function Cards({
+  items,
+  controller,
+  go,
+}: {
+  items: PanelItem[];
+  controller: KonaController;
+  go: (then: () => void) => void;
+}) {
+  return (
+    <ul class="kona-panel-list">
+      {items.map(({ mark }) => (
+        <li key={mark.id}>
+          <Card
+            mark={mark}
+            onClick={(event) => go(() => controller.jump(mark.id, { thenOpen: pressedByKey(event) }))}
+            onPreview={(on) => controller.preview(on ? mark.id : null)}
+          />
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -210,7 +350,7 @@ function Card({
   onPreview,
 }: {
   mark: Mark;
-  onClick: () => void;
+  onClick: (event: MouseEvent) => void;
   onPreview?: (on: boolean) => void;
 }) {
   const picture = useKeptPicture(mark);
@@ -223,6 +363,8 @@ function Card({
       // which one a row is without leaving the list.
       onMouseEnter={() => onPreview?.(true)}
       onMouseLeave={() => onPreview?.(false)}
+      onFocus={() => onPreview?.(true)}
+      onBlur={() => onPreview?.(false)}
     >
       <Passage
         color={mark.color}
@@ -271,17 +413,39 @@ function GoingChip({ space }: { space: ActiveSpaceState }) {
  * number of people, because a passage going somewhere other people can see it
  * is a different act from one going into your own library (25).
  */
-function GoingTo({ space, controller }: { space: ActiveSpaceState | null; controller: KonaController }) {
+function GoingTo(props: { space: ActiveSpaceState | null; controller: KonaController }) {
+  const strip = useRef<HTMLDivElement>(null);
+  return (
+    <div ref={strip}>
+      <Going {...props} strip={strip} />
+    </div>
+  );
+}
+
+function Going({
+  space,
+  controller,
+  strip,
+}: {
+  space: ActiveSpaceState | null;
+  controller: KonaController;
+  strip: RefObject<HTMLDivElement>;
+}) {
+  // Asked in here, where the picker opens and closes: each press below removes
+  // the button it was made on.
+  useFocusKept(strip, (box) => box.querySelector('button') ?? box.closest<HTMLElement>('.kona-panel'));
   const [picking, setPicking] = useState(false);
   const [spaces, setSpaces] = useState<Space[]>([]);
 
-  // Loaded only while the picker is open: the panel is usually never opened,
-  // and a picker is rarer still.
-  useEffect(() => {
-    if (!picking) return;
-    void loadSpaces().then(setSpaces);
-    return watchSpaces(setSpaces);
-  }, [picking]);
+  // Loaded only when the picker is asked for: the panel is usually never
+  // opened, and a picker is rarer still. Read before it is drawn, so it does
+  // not begin by saying there are none.
+  const pick = () =>
+    void loadSpaces().then((all) => {
+      setSpaces(all);
+      setPicking(true);
+    });
+  useEffect(() => (picking ? watchSpaces(setSpaces) : undefined), [picking]);
 
   const choose = (id: string | null) => {
     void controller.setActiveSpace(id);
@@ -326,7 +490,7 @@ function GoingTo({ space, controller }: { space: ActiveSpaceState | null; contro
   if (!space) {
     return (
       <div class="kona-going kona-going--none">
-        <button type="button" class="kona-going-set" onClick={() => setPicking(true)}>
+        <button type="button" class="kona-going-set" onClick={pick}>
           Put highlights in a space
         </button>
       </div>
@@ -340,7 +504,7 @@ function GoingTo({ space, controller }: { space: ActiveSpaceState | null; contro
       {space.people > 1 && (
         <span class="kona-going-people">{space.people} people</span>
       )}
-      <button type="button" class="kona-going-change" onClick={() => setPicking(true)}>
+      <button type="button" class="kona-going-change" onClick={pick}>
         Change
       </button>
     </div>

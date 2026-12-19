@@ -2,6 +2,8 @@ import { browser } from '#imports';
 import { useEffect, useState } from 'preact/hooks';
 import type { RuntimeMessage } from '../../core/messages';
 import { loadPaused, savePaused } from '../../core/pause';
+import { REPORT_URL } from '../../core/report';
+import { canRunOn, covers } from '../../core/sites';
 import { loadTheme, saveTheme, type Theme } from '../../core/theme';
 import { watchSystemTheme } from '../../core/showing';
 import { KonaMark } from '../../ui/KonaMark';
@@ -99,20 +101,34 @@ export function Popup() {
   useEffect(() => watchSystemTheme(() => redrawForSystem((n) => n + 1)), []);
 
   const hostname = url?.hostname ?? '';
-  const supported = url?.protocol === 'https:' || url?.protocol === 'http:';
-  const pattern = url && supported ? patternFor(url) : null;
-  const on = pattern ? allowed.includes(pattern) : false;
+  const pattern = url && canRunOn(url) ? patternFor(url) : null;
+  const on = url ? allowed.some((each) => covers(each, url.href)) : false;
+  // Some browsers can allow every site at once, from their own screen. This
+  // site cannot be handed back out of that, so there is no switch to offer.
+  const byWiderGrant = on && pattern !== null && !allowed.includes(pattern);
+  // An address is all there is to go on: the browser's viewer is privileged,
+  // and nothing can be asked of the page itself.
+  const isPdf = /\.pdf$/i.test(url?.pathname ?? '');
 
   /**
    * One switch, and it is the permission itself. Turning it on asks the
    * browser; turning it off hands the permission back, so Kona's idea of where
    * it may run and the browser's cannot drift apart.
+   *
+   * Whatever was answered, what is drawn next is what the browser then says.
+   * A switch that had been pressed stayed on after *Deny*, which is the one
+   * moment somebody is looking at it to find out.
    */
   const toggle = async () => {
     if (!pattern) return;
-    if (on) await browser.permissions.remove({ origins: [pattern] });
-    else if (!(await browser.permissions.request({ origins: [pattern] }))) return;
-    await send({ type: 'sites-changed' });
+    const site = { origins: [pattern] };
+    try {
+      if (on) await browser.permissions.remove(site);
+      else await browser.permissions.request(site);
+      await send({ type: 'sites-changed' });
+    } catch (error) {
+      console.warn('[kona]', error);
+    }
     await refresh();
   };
 
@@ -130,8 +146,14 @@ export function Popup() {
         <p class="pop-note">Couldn't tell which page this is. Close this and click the icon again.</p>
       ) : !pattern ? (
         <p class="pop-note">
-          Highlighting doesn't work on this page. Chrome blocks extensions on its own pages, the Web
-          Store and PDFs.
+          Kona can't run on this page. Browsers keep extensions out of their own pages, their
+          stores and their PDF viewer. In a PDF you can still select something, right-click it and
+          keep the words.
+        </p>
+      ) : byWiderGrant ? (
+        <p class="pop-note">
+          Kona is allowed on <strong>{hostname}</strong>, because your browser lets it read more
+          than this one site. To change that, open Kona in your browser's own list of extensions.
         </p>
       ) : (
         <label class="pop-toggle">
@@ -143,8 +165,18 @@ export function Popup() {
         </label>
       )}
 
+      {ready && pattern && isPdf && (
+        <p class="pop-hint">
+          This looks like a PDF. Where your browser shows one itself, Kona cannot run in it: select
+          something, right-click it and choose Highlight with Kona. That keeps the words.
+        </p>
+      )}
+
       {ready && pattern && !on && !paused && (
-        <p class="pop-hint">Your browser will ask you to allow this site. Nothing happens until you do.</p>
+        <p class="pop-hint">
+          Your browser will ask you to allow this site. Nothing happens until you do. What you keep
+          stays in this browser: the passage, your note, and the page's address and title.
+        </p>
       )}
 
       {/*
@@ -192,6 +224,15 @@ export function Popup() {
           </span>
         </button>
       </section>
+
+      {/* Kona sends nothing by itself, so this is the only way anybody finds
+          out. Last and quiet: it is for the day something is wrong. */}
+      <p class="pop-hint pop-report">
+        Something not working?{' '}
+        <a href={REPORT_URL} target="_blank" rel="noopener noreferrer">
+          Tell us
+        </a>
+      </p>
     </main>
   );
 }

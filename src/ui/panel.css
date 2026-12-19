@@ -74,6 +74,22 @@
   opacity: 1;
 }
 
+/* Something is wrong and the panel says what. Most people never open it, so
+   the mark has to carry that much by itself. */
+.kona-rest--blind {
+  border-color: var(--kona-slab-going-name);
+  opacity: 1;
+}
+
+.kona-rest--blind::after {
+  content: '!';
+  margin-left: var(--kona-space-4);
+  font-size: var(--kona-text-md);
+  font-weight: var(--kona-weight-semibold);
+  line-height: 1;
+  color: var(--kona-slab-going-name);
+}
+
 .kona-rest-count {
   font-size: var(--kona-text-md);
   font-weight: var(--kona-weight-semibold);
@@ -141,7 +157,7 @@
    * highlight you tapped after it.
    */
   .kona-tokens:has(.kona-bar) .kona-rest {
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 72px);
+    bottom: calc(env(safe-area-inset-bottom, 0px) + var(--kona-bar-height, 56px) + 16px);
   }
 }
 
@@ -229,9 +245,14 @@
   border-color: transparent;
 }
 
-.kona-panel-list {
-  flex-grow: 1;
+/* Everything under the heading scrolls as one. */
+.kona-panel-body {
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
+}
+
+.kona-panel-list {
   margin: 0;
   padding: 0 12px 12px;
   list-style: none;
@@ -257,6 +278,10 @@
 .kona-panel-card:hover,
 .kona-panel-card:focus-visible {
   border-color: var(--kona-slab-control-line);
+}
+/* Inside the edge: the box that scrolls cut the top off the first one's ring. */
+.kona-tokens .kona-panel-card.kona-panel-card:focus-visible {
+  outline-offset: -2px;
 }
 
 /**
@@ -291,6 +316,11 @@
   font-size: var(--kona-text-sm);
   line-height: var(--kona-leading-snug);
   color: var(--kona-slab-going-label);
+}
+
+.kona-lost-report {
+  color: var(--kona-slab-going-name);
+  text-underline-offset: 2px;
 }
 
 /* What is still true about the passage, which is most of it. */
@@ -421,8 +451,11 @@
   text-underline-offset: 2px;
 }
 
+/* As many as fit, and then it scrolls: the highlights are under it. */
 .kona-going--picking {
   display: block;
+  max-height: 40vh;
+  overflow-y: auto;
   padding: var(--kona-space-6);
 }
 

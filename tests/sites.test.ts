@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { hostOfPattern, sameSite, scriptForHost, scriptsForOrigins, siteLabel } from '../src/core/sites';
+import {
+  canRunOn,
+  covers,
+  hostOfPattern,
+  sameSite,
+  scriptForHost,
+  scriptsForOrigins,
+  siteLabel,
+} from '../src/core/sites';
 
 const web = (url: string) => ({ site: 'web' as const, url });
 
@@ -94,8 +102,58 @@ describe('which script runs on which site', () => {
     ]);
   });
 
+  it('gives each chat the script that knows it, where a wider grant covers it', () => {
+    const scripts = scriptsForOrigins(['https://*.google.com/*', 'https://example.org/*'], ['https://own.example/*']);
+    expect(scripts).toEqual([
+      expect.objectContaining({ id: 'gemini', matches: ['https://*.gemini.google.com/*'], excludeMatches: [] }),
+      expect.objectContaining({
+        id: 'web-pages',
+        matches: ['https://*.google.com/*', 'https://example.org/*'],
+        excludeMatches: ['https://*.gemini.google.com/*'],
+      }),
+    ]);
+  });
+
+  it.each(['*://*/*', '<all_urls>', 'https://*/*'])('keeps every chat out of the ordinary script under %s', (every) => {
+    const scripts = scriptsForOrigins([every], ['https://own.example/*']);
+    expect(scripts.map((each) => each.id)).toEqual(['chatgpt', 'claude', 'gemini', 'web-pages']);
+    const web = scripts.at(-1)!;
+    expect(web.excludeMatches).toEqual([...scripts.slice(0, 3).flatMap((each) => each.matches), 'https://own.example/*']);
+  });
+
   it('registers nothing at all when nothing is allowed', () => {
     // Which is a fresh install: 3e means Kona arrives able to read nothing.
     expect(scriptsForOrigins([])).toEqual([]);
+  });
+});
+
+describe('where Kona can be switched on', () => {
+  it.each([
+    ['https://example.com/post', true],
+    ['http://localhost:3000/', true],
+    ['https://chrome.google.com/something', true],
+    ['https://chromewebstore.google.com/detail/x', false],
+    ['https://chrome.google.com/webstore/detail/x', false],
+    ['https://addons.mozilla.org/firefox/', false],
+    ['https://microsoftedge.microsoft.com/addons/x', false],
+    ['chrome://extensions/', false],
+  ])('%s: %s', (url, expected) => {
+    expect(canRunOn(new URL(url))).toBe(expected);
+  });
+});
+
+describe('whether a granted pattern covers an address', () => {
+  it.each([
+    ['https://example.com/*', 'https://example.com/post', true],
+    ['https://example.com/*', 'http://example.com/post', false],
+    ['https://example.com/*', 'https://www.example.com/', false],
+    ['https://*.claude.ai/*', 'https://claude.ai/chat/1', true],
+    ['https://*.claude.ai/*', 'https://notclaude.ai/', false],
+    ['*://*/*', 'https://anything.example/', true],
+    ['*://*/*', 'chrome://extensions/', false],
+    ['<all_urls>', 'http://localhost:3000/', true],
+    ['https://example.com/*', 'not an address', false],
+  ])('%s and %s', (pattern, url, expected) => {
+    expect(covers(pattern, url)).toBe(expected);
   });
 });

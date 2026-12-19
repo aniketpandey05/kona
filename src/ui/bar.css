@@ -22,6 +22,12 @@
   z-index: 2147483647;
   display: flex;
   align-items: center;
+  /* As wide as what is on it, wherever it starts, and never wider than the
+     window: past that it takes a second row. Bar.tsx then moves it left until
+     all of it is inside. */
+  flex-wrap: wrap;
+  width: max-content;
+  max-width: calc(100vw - 16px);
   gap: var(--kona-space-4);
   box-sizing: border-box;
   /* 22: this is a tap target on a phone, and it is drawn inside somebody
@@ -43,6 +49,9 @@
  * with, that one washes out to almost nothing on a dark slab.
  */
 .kona-bar-pen {
+  /* The name of a space gives way before a pen does. They were the only thing
+     that could, and on a phone they ended up as four slivers. */
+  flex-shrink: 0;
   width: 23px;
   height: 23px;
   padding: 0;
@@ -155,6 +164,7 @@
  * own library never looks like one that did not.
  */
 .kona-bar-space {
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 7px;
@@ -165,12 +175,18 @@
 }
 
 .kona-bar-space-name {
+  /* The × is the part you act on, and the whole name is in the panel. */
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: var(--kona-text-sm);
   font-weight: var(--kona-weight-medium);
   color: var(--kona-slab-going-name);
 }
 
 .kona-bar-space-out {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -209,6 +225,8 @@
     right: var(--kona-space-8);
     bottom: calc(env(safe-area-inset-bottom, 0px) + var(--kona-space-8));
     left: var(--kona-space-8);
+    width: auto;
+    max-width: none;
     justify-content: center;
     padding: var(--kona-space-8);
     border-radius: var(--kona-radius-xl);
@@ -236,16 +254,17 @@
   .kona-bar-divider {
     margin: 0 var(--kona-space-2);
   }
+  /* The space is usually on a row of its own here, and the line before it
+     would be left at the end of the first with nothing after it. */
+  .kona-bar-divider:has(+ .kona-bar-space) {
+    display: none;
+  }
 }
 
-/* Narrower than a phone in portrait: the escape hatch keeps its control and
-   loses the space's name before anything else wraps, since the × is the part
-   you act on and the name is the part you can also read in the panel. */
+/* Narrower than a phone in portrait: less of the space's name, so it stays on
+   one row with the rest for as long as it can. */
 @media (max-width: 400px) {
   .kona-bar-space-name {
     max-width: 90px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 }

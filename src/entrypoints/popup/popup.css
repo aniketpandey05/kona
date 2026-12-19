@@ -58,9 +58,11 @@ body {
     background 120ms ease;
 }
 
+/* The same mix as the two rows below, and for the same reason: the sunken
+   paper is too near the paper to be seen changing. */
 .pop-theme:hover {
   color: var(--kona-paper-ink);
-  background: var(--kona-paper-sunken);
+  background: color-mix(in srgb, var(--kona-paper-ink) 5%, transparent);
 }
 
 .pop-theme:focus-visible {
@@ -267,6 +269,21 @@ body {
   border-radius: 1px;
   opacity: 0.5;
   transform: rotate(-45deg);
+}
+
+.pop-report a {
+  color: var(--kona-accent-link);
+  text-underline-offset: 2px;
+}
+
+.pop-report a:hover {
+  color: var(--kona-accent-link-hover);
+}
+
+.pop-report a:focus-visible {
+  outline: 2px solid var(--kona-accent);
+  outline-offset: 2px;
+  border-radius: 2px;
 }
 
 /*

@@ -31,6 +31,8 @@ const base: ViewState = {
   selection: null,
   card: null,
   health: 'ok',
+  settled: true,
+  noun: 'page',
   pens: DEFAULT_PENS,
   outlines: [],
 } as unknown as ViewState;
@@ -39,12 +41,14 @@ const controller = () =>
   ({
     subscribe: vi.fn(() => () => undefined),
     getState: vi.fn(() => base),
+    dismiss: vi.fn(),
+    preview: vi.fn(),
   }) as unknown as KonaController;
 
-function draw(state: ViewState) {
+function draw(state: ViewState, kona = controller()) {
   host = document.createElement('div');
   document.body.append(host);
-  render(<Panel state={state} controller={controller()} />, host);
+  render(<Panel state={state} controller={kona} />, host);
   return host;
 }
 
@@ -75,6 +79,7 @@ describe('Escape, with the panel open', () => {
     const where = draw(base);
     openPanel(where);
     await vi.waitFor(() => expect(where.querySelector('.kona-panel')).not.toBeNull(), PATIENT);
+    await settle();
 
     escape();
     await vi.waitFor(() => expect(where.querySelector('.kona-panel')).toBeNull(), PATIENT);
@@ -111,10 +116,66 @@ describe('Escape, with the panel open', () => {
     const where = draw(base);
     openPanel(where);
     await vi.waitFor(() => expect(where.querySelector('.kona-panel')).not.toBeNull(), PATIENT);
+    await settle();
     escape();
     await vi.waitFor(() => expect(where.querySelector('.kona-panel')).toBeNull(), PATIENT);
 
     expect(() => escape()).not.toThrow();
     expect(where.querySelector('.kona-panel')).toBeNull();
+  });
+});
+
+/**
+ * The same press, made from inside the panel.
+ *
+ * Kona keeps the keys pressed in its own layer away from the site's shortcuts,
+ * so one of them never reaches the document, and the document was the only
+ * place anybody was listening. Escape worked until the moment you used the
+ * panel, which is the moment you would want it.
+ */
+describe('Escape, pressed inside the panel', () => {
+  const pressIn = (where: HTMLElement, what: string) => {
+    // Stopped at the host, exactly as WXT's `isolateEvents` stops it.
+    where.addEventListener('keydown', (event) => event.stopPropagation());
+    where
+      .querySelector(what)!
+      .dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  };
+
+  it('closes it', async () => {
+    const where = draw(base);
+    openPanel(where);
+    await vi.waitFor(() => expect(where.querySelector('.kona-panel')).not.toBeNull(), PATIENT);
+
+    pressIn(where, '.kona-panel-close');
+    await vi.waitFor(() => expect(where.querySelector('.kona-panel')).toBeNull(), PATIENT);
+  });
+
+  it('closes the bar first when there is one, and leaves the panel', async () => {
+    const kona = controller();
+    const card: NoteCardState = { markId: 'm1', position: { top: 20, left: 5 }, focusNote: false };
+    const where = draw({ ...base, card }, kona);
+    openPanel(where);
+    await vi.waitFor(() => expect(where.querySelector('.kona-panel')).not.toBeNull(), PATIENT);
+
+    pressIn(where, '.kona-panel-close');
+    await settle();
+    expect(kona.dismiss).toHaveBeenCalledOnce();
+    expect(where.querySelector('.kona-panel')).not.toBeNull();
+  });
+
+  it('gives the keyboard back to the mark it opened from', async () => {
+    const where = draw(base);
+    // Opened with Enter, which is a click that counts no presses.
+    where.querySelector<HTMLElement>('.kona-rest')!.click();
+    await vi.waitFor(
+      () => expect(document.activeElement?.classList.contains('kona-panel')).toBe(true),
+      PATIENT,
+    );
+    pressIn(where, '.kona-panel-close');
+    await vi.waitFor(
+      () => expect(document.activeElement?.classList.contains('kona-rest')).toBe(true),
+      PATIENT,
+    );
   });
 });

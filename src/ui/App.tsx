@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { KonaController, ViewState } from '../content/controller';
 import { penOf } from '../core/pens';
 import { MarkBar, SelectionBar } from './Bar';
+import { useFocusBack } from './focus';
 import { Note } from './Note';
 import { Panel } from './Panel';
 
@@ -32,7 +33,16 @@ export function App({ controller }: Props) {
   return (
     // kona-tokens so every custom property lands, whether this ends up inside a
     // shadow root (where :host matches) or not.
-    <div class="kona-tokens">
+    <div
+      class="kona-tokens"
+      // Escape pressed on the mark or on Undo. The bar, the panel and the note
+      // each answer for themselves; these two did not, and a key pressed in
+      // here never reaches the page.
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape' || !(state.selection || state.card)) return;
+        if ((event.target as Element).closest('.kona-rest, .kona-say')) controller.dismiss();
+      }}
+    >
       {state.selection && (
         <SelectionBar
           selection={state.selection}
@@ -72,7 +82,10 @@ export function App({ controller }: Props) {
         (state.card.focusNote ? (
           <Note key={marked.id} card={state.card} mark={marked} controller={controller} pens={state.pens} />
         ) : (
+          // Keyed as the note is: going to a second highlight is a new bar, and
+          // the keyboard goes to it as it did to the first.
           <MarkBar
+            key={marked.id}
             card={state.card}
             mark={marked}
             controller={controller}
@@ -87,20 +100,32 @@ export function App({ controller }: Props) {
 
       {/* A single delete can be undone immediately afterwards (DEFINITIONS,
           Delete). This is that immediately. */}
-      {state.undo && (
-        <div class="kona-say" role="status">
-          <span>Deleted “{state.undo.label}”</span>
-          <button type="button" class="kona-say-do" onClick={() => controller.undoDelete()}>
-            Undo
-          </button>
-        </div>
-      )}
+      {state.undo && <Deleted label={state.undo.label} onUndo={() => controller.undoDelete()} />}
 
       {state.notice && (
         <div class="kona-say" role="status">
           {state.notice}
         </div>
       )}
+    </div>
+  );
+}
+
+/** How much of a passage it takes to know which one went. */
+const ENOUGH = 60;
+
+function Deleted({ label, onUndo }: { label: string; onUndo: () => void }) {
+  const say = useRef<HTMLDivElement>(null);
+  useFocusBack(say);
+  const letters = [...label];
+  // A whole paragraph covered the page it had been deleted from.
+  const which = letters.length > ENOUGH ? `${letters.slice(0, ENOUGH).join('').trimEnd()}…` : label;
+  return (
+    <div ref={say} class="kona-say" role="status">
+      <span>Deleted “{which}”</span>
+      <button type="button" class="kona-say-do" onClick={onUndo}>
+        Undo
+      </button>
     </div>
   );
 }

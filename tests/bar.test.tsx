@@ -193,3 +193,39 @@ describe("the bar's escape hatch", () => {
     expect(el.querySelector('.kona-bar-space')).toBeNull();
   });
 });
+
+describe('the bar and the keyboard', () => {
+  const settle = () => new Promise((done) => setTimeout(done, 50));
+
+  it('goes to the pen in use, so a second Enter changes nothing', async () => {
+    const opened = { ...card, takeFocus: true };
+    const where = draw(<MarkBar card={opened} mark={mark} controller={stub()} pens={PENS} />);
+    await settle();
+    expect(document.activeElement).toBe(where.querySelector('.kona-bar-pen--in-use'));
+  });
+
+  it('gives the keyboard back to the page it was on', async () => {
+    const link = document.createElement('a');
+    link.href = '#';
+    document.body.append(link);
+    link.focus();
+    const where = draw(<SelectionBar selection={selection} controller={stub()} pens={PENS} lastPen={null} />);
+    await settle();
+    where.querySelector('button')!.focus();
+    render(null, where);
+    expect(document.activeElement).toBe(link);
+    link.remove();
+  });
+
+  it('keeps the keyboard when the button it was on goes', async () => {
+    const bar = (inSpace?: string) => (
+      <MarkBar card={card} mark={mark} controller={stub()} pens={PENS} inSpace={inSpace} />
+    );
+    const where = draw(bar('Attention'));
+    await settle();
+    where.querySelector<HTMLElement>('.kona-bar-space-out')!.focus();
+    render(bar(), where);
+    await settle();
+    expect(document.activeElement).toBe(where.querySelector('.kona-bar-pen--in-use'));
+  });
+});

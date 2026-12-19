@@ -180,16 +180,21 @@
   left: 50%;
   bottom: var(--kona-space-24);
   z-index: 2147483647;
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: var(--kona-space-10);
+  /* Starting from the middle leaves it half the window to be wide in. */
+  width: max-content;
+  max-width: min(480px, calc(100vw - 32px));
   padding: var(--kona-space-8) var(--kona-space-12);
   font-family: var(--kona-font-ui);
   font-size: var(--kona-text-sm);
   color: var(--kona-slab-ink);
   background: linear-gradient(180deg, var(--kona-slab-top) 0%, var(--kona-slab-bottom) 100%);
   border: 1px solid var(--kona-slab-line);
-  border-radius: var(--kona-radius-pill);
+  /* Not a pill: on two lines the round ends cut the words. */
+  border-radius: var(--kona-radius-lg);
   box-shadow: var(--kona-shadow-pill);
   transform: translateX(-50%);
 }

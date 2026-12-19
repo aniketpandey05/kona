@@ -124,3 +124,30 @@ describe('the note editor', () => {
     expect(controller.closeCard).toHaveBeenCalled();
   });
 });
+
+describe('the note and the keyboard', () => {
+  const press = (on: Element, init: KeyboardEventInit) =>
+    on.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init }));
+
+  it('goes on to the tag box when a tag is taken off, not out to the page', async () => {
+    const where = draw(<Note card={card} mark={mark} controller={stub()} pens={PENS} />);
+    await settled();
+    const tag = where.querySelector<HTMLElement>('.kona-note-tag')!;
+    tag.focus();
+    tag.click();
+    expect(document.activeElement).toBe(where.querySelector('.kona-note-tag-input'));
+  });
+
+  it('leaves Escape and Enter to whoever is choosing characters', async () => {
+    const controller = stub();
+    const where = draw(<Note card={card} mark={mark} controller={controller} pens={PENS} />);
+    await settled();
+    press(where.querySelector('textarea')!, { key: 'Escape', isComposing: true });
+    expect(controller.closeCard).not.toHaveBeenCalled();
+    const box = where.querySelector<HTMLInputElement>('.kona-note-tag-input')!;
+    box.value = 'にほん';
+    press(box, { key: 'Enter', isComposing: true });
+    expect(controller.updateMark).not.toHaveBeenCalled();
+    expect(box.value).toBe('にほん');
+  });
+});

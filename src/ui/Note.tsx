@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import type { KonaController, NoteCardState } from '../content/controller';
+import { UI_TAG, type KonaController, type NoteCardState } from '../content/controller';
 import { penOf } from '../core/pens';
 import { addTags, removeTag } from '../core/tags';
 import type { Mark, PenId } from '../core/types';
+import { useFocusBack } from './focus';
 
 /**
  * Your note on one highlight, and its tags.
@@ -48,6 +49,7 @@ export function Note({
   // Read the textarea itself, so a save never writes an older render's value.
   const save = () => void controller.saveNote(mark.id, area.current?.value ?? note);
 
+  useFocusBack(box);
   useEffect(() => {
     area.current?.focus({ preventScroll: true });
   }, []);
@@ -55,12 +57,26 @@ export function Note({
   // Clicking away keeps what was typed rather than throwing it out. Losing a
   // sentence because you looked at the page it was about would be the worst
   // small failure this screen has available.
+  //
+  // Two listeners, because Kona's own layer is closed to the page. A press in
+  // here reaches the window as a press on the layer and nothing more exact, so
+  // the window answers for the page and the layer answers for itself.
   useEffect(() => {
-    const onDown = (event: MouseEvent) => {
-      if (box.current && !event.composedPath().includes(box.current)) save();
+    const layer = box.current?.getRootNode();
+    const inPage = (event: MouseEvent) => {
+      const { target } = event;
+      if (target instanceof Element && target.localName === UI_TAG) return;
+      if (!(target instanceof Node && box.current?.contains(target))) save();
     };
-    window.addEventListener('mousedown', onDown, true);
-    return () => window.removeEventListener('mousedown', onDown, true);
+    const inLayer = (event: Event) => {
+      if (!box.current?.contains(event.target as Node)) save();
+    };
+    window.addEventListener('mousedown', inPage, true);
+    if (layer !== document) layer?.addEventListener('mousedown', inLayer, true);
+    return () => {
+      window.removeEventListener('mousedown', inPage, true);
+      layer?.removeEventListener('mousedown', inLayer, true);
+    };
   }, [controller, mark.id]);
 
   return (
@@ -80,6 +96,9 @@ export function Note({
       role="dialog"
       aria-label="Your note"
       onKeyDown={(event) => {
+        // Typing Japanese or Chinese uses Escape and Enter to settle which
+        // characters are meant. Those belong to that and not to the note.
+        if (event.isComposing) return;
         if (event.key === 'Escape') {
           event.preventDefault();
           controller.closeCard();
@@ -112,7 +131,13 @@ export function Note({
             type="button"
             class="kona-note-tag"
             title={`Remove "${tag}"`}
-            onClick={() => void controller.updateMark(mark.id, { tags: removeTag(tags, tag) })}
+            onClick={() => {
+              // The button goes with the tag, and the keyboard with the button:
+              // the next words would be typed at the page, with the note still
+              // open in front of you.
+              tagBox.current?.focus({ preventScroll: true });
+              void controller.updateMark(mark.id, { tags: removeTag(tags, tag) });
+            }}
           >
             {tag} <span aria-hidden="true">✕</span>
           </button>
@@ -125,7 +150,7 @@ export function Note({
           aria-label="Add a tag"
           onBlur={addTag}
           onKeyDown={(event) => {
-            if (event.key !== 'Enter' && event.key !== ',') return;
+            if (event.isComposing || (event.key !== 'Enter' && event.key !== ',')) return;
             event.preventDefault();
             addTag();
           }}
