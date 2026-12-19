@@ -38,23 +38,30 @@ describe('linkToMark', () => {
   });
 
   it('carries context so a repeated phrase lands on the right one', () => {
-    const link = linkToMark(
-      mark({ quote: quote({ prefix: 'and then suddenly ', suffix: ' jumped over' }) }),
-    );
-    expect(link).toContain('text=and%20then%20suddenly-,');
-    expect(link).toContain(',-jumped%20over');
+    // Worked out on the page (`fragment.ts`), where whole words can be had.
+    const landing = { start: 'the quick brown fox', before: 'and then suddenly', after: 'jumped over' };
+    const link = linkToMark(mark({ quote: quote({ landing }) }));
+    expect(link).toContain('text=and%20then%20suddenly-,the%20quick%20brown%20fox,-jumped%20over');
   });
 
-  it('keeps context to whole words, since a part-word prefix never matches', () => {
-    const link = linkToMark(mark({ quote: quote({ prefix: 'one two three four five six ' }) }));
-    expect(link).toContain('three%20four%20five%20six-,');
-    expect(link).not.toContain('one%20two');
+  it('never makes context out of the strings a quote keeps', () => {
+    // They are cut at a number of characters. This used to drop the first word
+    // of three or more and hope, and half the links it made found nothing.
+    const link = linkToMark(
+      mark({ quote: quote({ prefix: 'ne two three four five six ', suffix: ' jumped ov' }) }),
+    );
+    expect(link).toBe('https://example.com/post#:~:text=the%20quick%20brown%20fox');
   });
 
   it('addresses a long passage by its ends so the middle can change', () => {
-    const long = 'one two three four five six seven eight nine ten eleven twelve thirteen';
+    const words = 'one two three four five six seven eight nine ten eleven twelve thirteen fourteen';
+    const long = `${words} fifteen sixteen seventeen eighteen nineteen twenty twenty-one twenty-two`;
     const link = linkToMark(mark({ quote: quote({ exact: long }) }));
-    expect(link).toContain('text=one%20two%20three%20four%20five%20six,eight%20nine%20ten%20eleven%20twelve%20thirteen');
+    expect(link).toContain('text=one%20two%20three%20four%20five%20six%20seven%20eight%20nine%20ten,');
+    expect(link).toMatch(/,fifteen%20sixteen.*twenty%2Dtwo$/);
+    // A line of up to twenty words is one opening: the more of it, the less likely it opens something else.
+    const line = linkToMark(mark({ quote: quote({ exact: words }) }));
+    expect(line).toContain(`text=${encodeURIComponent(words)}`);
   });
 
   it('escapes the characters that are syntax inside a fragment', () => {

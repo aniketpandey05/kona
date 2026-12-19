@@ -16,28 +16,52 @@ export interface TextSpan {
   end: number;
 }
 
-// Text inside these is page chrome, not message content.
+/**
+ * Text inside these is page chrome, not message content.
+ *
+ * What counts is whether a person can see the words and select them, which
+ * `aria-hidden` mostly says and sometimes does not. It hides icons drawn from
+ * letters (*content_copy*) and the twin copies a page makes for the eye, so it
+ * stays. But Gemini draws the question you asked in `.query-text-line`s it
+ * hides from screen readers, and tells them the same in a `.cdk-visually-hidden`
+ * that is never drawn, as it does *You said* and *Gemini said*. Read the
+ * ordinary way, your own question was the invisible *You said* and none of its
+ * words, so nothing in it could be kept.
+ */
 export const DEFAULT_SKIP =
-  'button, svg, script, style, textarea, [aria-hidden="true"], .sr-only, [data-kona-ui]';
+  'button, svg, script, style, textarea, [aria-hidden="true"]:not(.query-text-line), .sr-only, .cdk-visually-hidden, [data-kona-ui]';
 
 export function buildTextIndex(root: Element, skip: string = DEFAULT_SKIP): TextIndex {
   const nodes: Text[] = [];
   const starts: number[] = [];
   let text = '';
-  const walker = root.ownerDocument.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-    const textNode = node as Text;
-    if (!textNode.data || isSkipped(textNode, root, skip)) continue;
-    nodes.push(textNode);
-    starts.push(text.length);
-    text += textNode.data;
+  // Walked by hand so that a skipped element is passed over once, whole. This
+  // runs every time a page changes, and asking each piece of text whether any
+  // of its ancestors is skipped was most of what that cost.
+  let node: Node | null = root.matches(skip) ? null : root.firstChild;
+  while (node) {
+    if (node.nodeType === Node.TEXT_NODE) {
+      const { data } = node as Text;
+      if (data) {
+        nodes.push(node as Text);
+        starts.push(text.length);
+        text += data;
+      }
+    } else if (
+      node.firstChild &&
+      node.nodeType === Node.ELEMENT_NODE &&
+      !(node as Element).matches(skip)
+    ) {
+      node = node.firstChild;
+      continue;
+    }
+    while (node && !node.nextSibling) {
+      node = node.parentNode;
+      if (node === root) return { root, text, nodes, starts };
+    }
+    node = node?.nextSibling ?? null;
   }
   return { root, text, nodes, starts };
-}
-
-function isSkipped(node: Text, root: Element, skip: string): boolean {
-  const hit = node.parentElement?.closest(skip);
-  return !!hit && root.contains(hit);
 }
 
 export function rangeFromSpan(index: TextIndex, span: TextSpan): Range | null {
@@ -60,16 +84,19 @@ export function spanFromRange(index: TextIndex, range: Range): TextSpan | null {
 
 // At a boundary between two nodes, a span start belongs to the later node and a span end to the earlier one.
 function pointAt(index: TextIndex, offset: number, bias: 'start' | 'end') {
-  const { nodes, starts } = index;
-  for (let i = 0; i < nodes.length; i++) {
-    const node = nodes[i]!;
-    const nodeStart = starts[i]!;
-    const nodeEnd = nodeStart + node.data.length;
-    if (bias === 'start' ? offset < nodeEnd : offset <= nodeEnd) {
-      return { node, offset: Math.max(0, offset - nodeStart) };
-    }
+  const { nodes, starts, text } = index;
+  if (bias === 'start' ? offset >= text.length : offset > text.length) return null;
+  // The last node that begins early enough.
+  let low = 0;
+  let high = nodes.length - 1;
+  while (low < high) {
+    const middle = (low + high + 1) >> 1;
+    if (bias === 'start' ? starts[middle]! <= offset : starts[middle]! < offset) low = middle;
+    else high = middle - 1;
   }
-  return null;
+  const node = nodes[low];
+  // Never past the end of a node that has been cut short since it was read.
+  return node ? { node, offset: Math.min(offset - starts[low]!, node.data.length) } : null;
 }
 
 function boundaryToOffset(index: TextIndex, container: Node, offset: number): number {

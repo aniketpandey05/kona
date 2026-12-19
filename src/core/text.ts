@@ -11,8 +11,8 @@ function charClass(codePoints: number[]): RegExp {
  * Zero-width space, zero-width non-joiner and joiner, byte order mark, soft
  * hyphen. Ordinary web text is full of them and a selection drags them along.
  */
-const INVISIBLE = charClass([0x200b, 0x200c, 0x200d, 0xfeff, 0x00ad]);
-const NO_BREAK_SPACE = charClass([0x00a0]);
+export const INVISIBLE = charClass([0x200b, 0x200c, 0x200d, 0xfeff, 0x00ad]);
+export const NO_BREAK_SPACE = charClass([0x00a0]);
 /** Straight and curly quotes, and guillemets. */
 const LEADING_QUOTES = /^["'‘’“”«»]+/;
 const TRAILING_QUOTES = /["'‘’“”«»]+$/;
