@@ -1,27 +1,132 @@
 Kona is an extension for highlighting a passage anywhere you read, and finding
 it again on the exact words. It runs on ordinary pages and inside AI chats.
 
-**Kona installs asking for nothing.** No site is read until you allow it, from
+**Kona arrives able to read no site you visit.** You allow one at a time, from
 the toolbar, while you are standing on the page you want to keep something
 from. That includes ChatGPT, Claude and Gemini: they are not built in and are
-not special.
+not special. The one address it can reach from the start is Kona's own library
+page, which is how the library there shows what you kept. A browser store
+names it as you install; loading the folder by hand, as below, shows nothing.
 
 ### Installing
 
 The attached files carry the version in their names, so this release's are
-`kona-1.7.0-chrome.zip` and so on; a later release attaches its own.
+`kona-1.8.0-chrome.zip` and so on; a later release attaches its own.
 
 Chrome, Edge and Brave: download the `-chrome` zip, unzip it, then
 `chrome://extensions`, turn on developer mode, and **Load unpacked** on the
 unzipped folder. Firefox: the `-firefox` zip, loaded as a temporary add-on
-from `about:debugging`; the `-sources` zip beside it is what add-on review
-asks for and nobody installing needs. Safari: the `-safari` zip holds the
+from `about:debugging`. **Firefox forgets a temporary add-on, and everything
+you kept with it, when it closes**, so that is for a look and not for keeping
+things in. The `-sources` zip beside it is what add-on review asks for and
+nobody installing needs. Safari: the `-safari` zip holds the
 extension's resources and still needs the Xcode wrap, which is described in
 `apple/README.md`.
 
 Your library lives on the web at
 <https://aniketpandey05.github.io/kona/app/>, and on a free account nothing
 leaves the device it was marked on.
+
+### Updating
+
+**Unzip the new version over the old one, in the same folder**, press the
+reload arrow on Kona's card at `chrome://extensions`, then reload the tabs you
+are reading in. Until a tab is reloaded the old Kona is still on it.
+
+Chrome knows an unpacked extension by the folder it is in, so one loaded from
+a new folder is a second Kona with an empty library. If that has happened, the
+first one still has everything. Have only one of them switched on at a time,
+because the library cannot show two:
+
+1. At `chrome://extensions`, switch the new one off. Open the library, and
+   download a backup from Settings.
+2. Switch the old one off and the new one on. Reload the library, and read the
+   backup in from Settings.
+3. Once you have seen your highlights there, remove the old one.
+
+### New in 1.8.0
+
+**A page can no longer open Kona's panel, or press anything in it.** This is
+the reason to update. The panel was drawn somewhere a script on the page could
+reach, and it did what a script pressed. So on a site you had allowed,
+anything running there, an advert included, could have opened it, read what
+you had kept in your spaces from other sites, and deleted highlights. It is
+closed to the page now, and only a press that came from you counts. We know of
+nobody having done it.
+
+**What a page can still find out.** While you have the panel open, a script on
+that page can search for the words showing in it, so if you open a space
+there, that includes passages and notes from other sites. At any time it can
+find the name of the space you are filing into, and which of its own words you
+marked. And one that was listening to the keyboard before Kona started can
+notice what you type into a note. On a page you would not trust with that,
+read your spaces and write the private notes in the library instead.
+
+**ChatGPT and Gemini, as they are built now.** Both have been changing their
+pages, and in the new ones Kona found no messages and offered no bar. It reads
+the old layouts and the new, and where it can find no messages in a chat that
+should have some, it says so in place of going quiet. In Claude, a shared
+conversation and a project can be marked now as well. All of this was checked
+on pages we built by hand to the same shape, and not on a live account, so if
+a chat gives you trouble, *Something not working? Tell us* is in the popup.
+
+**The first thing you kept on a chat site is there after a reload.** It used
+to be filed as if the chat were an ordinary page, and then looked for where
+chats are kept. Ones already filed wrongly are moved.
+
+**A highlight in the library opens at the words.** Where Kona is installed it
+takes you there itself, and waits for a page that draws itself late. Where it
+is not, the link carries words your browser can find, worked out from the page
+as you mark. On the long articles we tried, links made the old way missed
+about half the time. One made before this version, with words that turn up in
+several places, may open its page and stop there, where it used to open at the
+wrong copy of them.
+
+**A passage in a page that was edited is found more often**, and where the
+paragraph it came from is gone, Kona is slower to settle for one that only
+looks like it.
+
+**The Markdown export links each passage**, not only each page, where the
+passage has words a browser can find.
+
+**A backup can be read back in, and a folder can be kept in step.** Both were
+working on a library that belongs to the web page, which is empty wherever
+Kona is installed, and both said they had worked. They use the one you see.
+A backup carries your pictures and your own pens too.
+
+**A folder asks what it may carry** before anything is written to it:
+everything you keep, or only the spaces you tick. A file in it that cannot be
+read is left alone and reported, and never written over. Deleting a space
+takes it off this computer only: another one using the folder keeps its copy.
+
+**On Android, words you share into Kona stay on the phone.** They used to be
+part of the address the app asked its web host for, so the host was sent them.
+Open the app once, before you share anything else, to pick this up.
+
+**The keyboard reaches all of it.** Escape closes the panel from inside it,
+and a highlight in the panel can be opened, changed and deleted without a
+mouse. When something closes, the keyboard goes back to where it was.
+
+**On a narrow window the panel gets out of the way** when you go to a
+passage, and the bar wraps instead of running off the edge. A small scroll no
+longer takes the bar away: it goes when the words you selected do.
+
+**Right-click, Highlight with Kona, works while Kona is switched off.** The
+passage is kept, and painted when you switch it back on.
+
+**The popup says why, where Kona cannot run**: on an extension store's pages,
+and in the browser's own PDF viewer, where a right-click keeps the words.
+
+**Chrome 105 is the oldest that can run it.** Kona has always needed it to
+draw anything. Now an older one says so rather than installing a Kona that
+does nothing.
+
+**Words across two replies, and in a report beside a chat**, can be kept.
+
+**A highlight whose words have gone no longer slows a page down.** Kona used
+to search the whole page for it again every time the page changed. Three of
+them, on a long page with a ticking clock, took about a quarter of its time.
+They take about 5% now, where the same page with none lost takes 3%.
 
 ### New in 1.7.0
 

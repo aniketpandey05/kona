@@ -30,7 +30,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
       - run: npm ci
 
@@ -38,6 +38,9 @@ jobs:
       # one build nobody checked.
       - run: npm run compile
       - run: npm test
+      - run: npm run build
+      - run: npm run build:web
+      - run: npm run smoke
 
       - run: npm run zip
       - run: npm run zip:firefox

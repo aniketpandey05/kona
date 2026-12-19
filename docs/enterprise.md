@@ -1,5 +1,10 @@
 # Kona for Teams: product, pricing and billing
 
+> **Read this as of the date below it.** It is the plan as it stood on 28 October 2026 and
+> is kept for the reasoning. What Kona costs and what each plan holds is `src/core/plans.ts`
+> and nothing else: Pro became $30 a year or $3 a month, and Team has no price. No part of
+> Team is built.
+
 > Draft 2026-10-28. This is a **design document, not shipped code**. Nothing described
 > here runs against a server, and no payment in it is real.
 >
@@ -107,15 +112,15 @@ everything Kona does, on the one you read on, forever. **Pro** is your devices, 
 library on all of them. **Team** is other people in it.
 
 That is a change from how this was first written, which said nothing would ever move out
-of Free. Two things have: sync, and sharing a space with somebody. Both are built and
-running today, ahead of any billing, and both are where the line falls when the paid tiers
-exist rather than a gate closed now. Saying so is the point, a free tier that quietly
+of Free. Two things have: sync, and sharing a space with somebody. Sync through a folder is
+built and is in Free until there is a Pro; sharing a space is not built. Both are where the
+line falls when the paid tiers exist rather than a gate closed now. Saying so is the point, a free tier that quietly
 turns out to be the whole product leaves nothing to sell, and a paid tier announced after
 people are relying on it is worse.
 
 | | Free | Pro | Team | Enterprise |
 |---|---|---|---|---|
-| **Price** | $0 forever | $7 / mo | $14 / user / mo | from $25 / user / mo, annual, 50-seat min |
+| **Price** | $0 forever | $30 / year or $3 / mo | not set | from $25 / user / mo, annual, 50-seat min |
 | **Reaches** | one device | your devices | your people | your organisation |
 | Unlimited highlights, notes, tags | yes | yes | yes | yes |
 | Whichever one device you read on, extension, phone or desktop | yes | yes | yes | yes |
@@ -303,7 +308,8 @@ paying business users** across ChatGPT Business and Enterprise in August 2025, u
 Work sit alongside it, and every one of those seats has the same problem.
 
 Taking a deliberately conservative **20M paid enterprise AI-assistant seats by 2027**, at
-Team pricing of $14/seat/month, $168/seat/year:
+the $14/seat/month this was first written with ($168/seat/year). Team has no price now, so
+read these as the arithmetic rather than the forecast:
 
 | Share of seats | Seats | ARR |
 |---|---|---|

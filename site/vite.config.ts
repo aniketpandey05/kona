@@ -1,5 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
+import { CHROME_STORE_URL } from '../src/core/plans';
+import { withStoreLink } from './storeLink';
 
 // The landing page. Plain HTML and CSS; there is no state on it, so there is
 // no reason to ship a framework to render it.
@@ -9,6 +11,12 @@ import { defineConfig } from 'vite';
 // three. Build this one first; it is the one that empties the directory.
 export default defineConfig({
   root: fileURLToPath(new URL('.', import.meta.url)),
+  plugins: [
+    {
+      name: 'kona-store-link',
+      transformIndexHtml: (html) => withStoreLink(html, CHROME_STORE_URL),
+    },
+  ],
   publicDir: fileURLToPath(new URL('./public', import.meta.url)),
   // Relative, so it works from a subpath such as GitHub Pages.
   base: './',

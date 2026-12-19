@@ -27,8 +27,9 @@ read-later app, not a notes tool that accepts quotes. The unit is a passage,
 and the test is whether you get back to it.
 
 **It works where people now actually read**, which includes AI chats. A
-conversation with ChatGPT is reading, the good part is worth keeping, and
-nothing else treats it as a page.
+conversation with ChatGPT is reading, and the good part is worth keeping.
+Others highlight in there too, so this is something Kona has to do well rather
+than something only Kona does.
 
 ---
 
@@ -42,10 +43,11 @@ approximately — and says so plainly when it cannot (13).
 
 **It covers AI chats**, where a lot of the useful reading now happens.
 
-**It cannot read your library.** Encrypted on the device, embeddings computed
-on the device, and an install with no account sends nothing anywhere (6). A
-highlight library is a reading history — an illness, a lawsuit, an election —
-and the rest of this field holds that in the clear.
+**It cannot read your library.** Today that is because there is nowhere for it
+to go: no account, no server, and nothing you keep is sent anywhere (6). When
+there is a server it has to stay true, which means encrypted on the device and
+embeddings computed on the device. **Neither of those two is built.** A
+highlight library is a reading history: an illness, a lawsuit, an election.
 
 ---
 
@@ -80,9 +82,9 @@ Custom Highlight API, which is why a tap has to be hit-tested rather than
 handled, and why a highlight over a link lets the link win.
 
 **The popup** survives for one reason: `permissions.request` must come from an
-extension page on a gesture (3e). **Nothing is built in** — not even the AI
-chats — so a fresh install asks for nothing and raises no warning, and Kona
-asks for a site while you are standing on it. It does not list the sites you
+extension page on a gesture (3e). **Nothing is built in**, not even the AI
+chats, so a fresh install can read no site, the browser mentions only Kona's
+own library page, and Kona asks for a site while you are standing on it. It does not list the sites you
 have allowed; the browser already does that, authoritatively.
 
 ### Everywhere else — the library

@@ -20,11 +20,11 @@
       property="og:image"
       content="https://aniketpandey05.github.io/kona/screenshots/chat-panel.jpg"
     />
-    <meta property="og:image:width" content="800" />
-    <meta property="og:image:height" content="527" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="800" />
     <meta
       property="og:image:alt"
-      content="Kona's side panel listing highlights beside an AI conversation"
+      content="Kona's side panel beside an article, listing the three passages kept from it"
     />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Kona: highlight anything you read, and come back to the exact sentence" />
@@ -83,18 +83,18 @@
         </p>
         <div class="cta">
           <a class="primary" href="#get">Get Kona</a>
-          <a class="ghost" href="./team/#/tour">See the team demo</a>
+          <a class="ghost" href="#what">What it does</a>
         </div>
         <p class="fine">
-          Free on the device you read on. No account, no telemetry, and Kona makes no
-          network requests of any kind.
+          Free on the device you read on. No account, no telemetry, and no server of ours
+          for anything to be sent to.
         </p>
         <figure class="shot">
           <img
             src="./screenshots/chat-panel.jpg"
-            alt="Kona's side panel listing highlights beside an AI conversation"
+            alt="Kona's side panel beside an article, listing the three passages kept from it"
             width="800"
-            height="527"
+            height="500"
             fetchpriority="high"
           />
         </figure>
@@ -117,33 +117,35 @@
             <h3>It holds when the page changes</h3>
             <p>
               Highlights are found again by their words and the words around them, not by a
-              position in the page. So they survive a reply being regenerated, a message
-              being edited, or the whole thread re-rendering. That is the hard part, and it
-              is the reason this works inside a chat at all.
+              position in the page. So they survive a page being redrawn, text added above
+              them, and small edits to the passage itself. When the words are truly gone,
+              Kona says so, and you still have your copy of them.
             </p>
           </article>
           <article>
             <h3>A link to the exact sentence</h3>
             <p>
-              Every highlight carries an ordinary URL text fragment. Send one to someone who
-              has never heard of Kona and it lands them on the precise words, in any modern
-              browser, on any device. Nothing to install to read it.
+              Every highlight carries an ordinary link that ends in the words themselves. Send
+              one to someone who has never heard of Kona and a current Chrome, Edge, Safari or
+              Firefox opens the page at the passage, as long as the page still has it and
+              they can open it. Nothing to install to read it.
             </p>
           </article>
           <article>
-            <h3>One library, searched from anywhere</h3>
+            <h3>One library, searched in one place</h3>
             <p>
-              <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> opens a search over everything you
-              have ever highlighted, without leaving the page you are reading. Filter by
-              site, by tag, by conversation. Picking a result opens it where it came from.
+              Everything you have highlighted, from every site, in one list you can search.
+              Filter it by colour, by site, by date, by tag. Picking a result opens it where
+              it came from, at the words.
             </p>
           </article>
           <article>
             <h3>Nothing leaves your computer</h3>
             <p>
-              No account, no server, no analytics. Kona can only see the three chat sites
-              plus whichever sites you switch on yourself, and you can switch any of them off
-              again. Export to Markdown for Obsidian or Notion whenever you like.
+              No account, no server, no analytics. A new install can read no site at all, the
+              AI chats included. You switch one on while you are standing on it, and you can
+              switch any of them off again. Export to Markdown for Obsidian or Notion whenever
+              you like.
             </p>
           </article>
         </div>
@@ -153,14 +155,14 @@
             src="./screenshots/library.jpg"
             alt="The library listing highlights from every site in one searchable place"
             width="800"
-            height="527"
+            height="500"
             loading="lazy"
           />
           <img
             src="./screenshots/web-page.jpg"
             alt="Highlighting a passage on an ordinary web page, with a note attached"
             width="800"
-            height="527"
+            height="500"
             loading="lazy"
           />
         </figure>
@@ -171,8 +173,7 @@
         <p class="section-lede">
           Research, a thesis, a literature review, a competitive teardown: the work where
           a citation has to survive being checked. Kona behaves the same on a paper, a
-          documentation page or a chat; it started with AI conversations only because they
-          are the hardest thing to highlight.
+          documentation page or a chat, and keeps all three in the same place.
         </p>
         <div class="grid">
           <article>
@@ -187,9 +188,10 @@
             <h3>For a thesis or a literature review</h3>
             <p>
               When the sources <em>are</em> the work, a citation has to survive being
-              checked. Kona keeps the passage, the page it came from, and a link that lands
-              on the precise words, then exports the lot as Markdown with the links intact,
-              into Obsidian, Notion, or whatever you write in.
+              checked. Kona keeps the passage, the page it came from, and a link that aims at
+              the words, then exports the lot as Markdown with those links in it, into
+              Obsidian, Notion, or whatever you write in. In a PDF you can right-click a
+              selection to keep the words; Kona cannot draw inside the browser's PDF viewer.
             </p>
           </article>
           <article>
@@ -215,45 +217,53 @@
       <section id="get">
         <h2 class="section-title">Get it</h2>
         <p class="section-lede">
-          Five places to run it, one source tree. The phone app runs right now in your
-          browser; the extension is on its way to the Chrome Web Store and is loaded by
-          hand until it lands. Nothing here phones home, during the build or
-          afterwards.
+          The extension is on its way to the Chrome Web Store, and until it lands you
+          download it and load it by hand. The phone app runs right now in your browser.
         </p>
 
         <div class="get">
           <article>
             <header>
               <h3>Chrome, Edge, Brave</h3>
-              <span class="pill">Build it</span>
+              <span class="pill pill-ready">Ready now</span>
             </header>
             <p>
-              The extension, on Manifest V3. It installs asking for
-              <strong>nothing at all</strong>. No site is read until you allow it, from
-              the toolbar, while you are standing on it.
+              The extension, and the one to start with. No site is read until you allow it,
+              from the toolbar, while you are standing on it. If your browser mentions
+              <code>aniketpandey05.github.io</code> on the way in, that is Kona&rsquo;s own
+              library page.
             </p>
+            <!-- until listed -->
             <p class="get-note">
-              On its way to the Chrome Web Store. Until it lands it is
-              <strong>Load unpacked</strong> in developer mode, which is three commands.
+              Download the <code>-chrome</code> zip and unzip it. Open
+              <code>chrome://extensions</code>, turn on <strong>Developer mode</strong>, press
+              <strong>Load unpacked</strong> and pick the folder. Keep the folder: Chrome reads
+              it from there.
             </p>
             <div class="act">
-              <a class="primary" href="#steps">Build it and load it</a>
-              <a class="ghost" href="https://github.com/aniketpandey05/kona/releases"
-                >Packaged builds</a
+              <a
+                class="primary"
+                href="https://github.com/aniketpandey05/kona/releases/latest"
+                >Download it</a
               >
             </div>
+            <!-- /until listed -->
           </article>
 
           <article>
             <header>
               <h3>Firefox</h3>
-              <span class="pill">Build it</span>
+              <span class="pill">To try</span>
             </header>
-            <p>The same extension from the same source, with one flag changed.</p>
+            <p>
+              The same extension. Until Mozilla has signed it, Firefox loads it as a temporary
+              add-on from <code>about:debugging</code>, and
+              <strong>forgets it, and what you kept, when it closes</strong>. Save a backup
+              before you quit, or use another browser for now.
+            </p>
             <div class="act">
-              <a class="ghost" href="#steps">Build it and load it</a>
-              <a class="ghost" href="https://github.com/aniketpandey05/kona/releases"
-                >Packaged builds</a
+              <a class="ghost" href="https://github.com/aniketpandey05/kona/releases/latest"
+                >Download it</a
               >
             </div>
           </article>
@@ -277,9 +287,8 @@
               <span class="pill">Build it</span>
             </header>
             <p>
-              The desktop app. A folder here is a path rather than a permission, so it keeps
-              itself in step on every operating system alike, and goes on doing it
-              with the window shut. No signed installers yet.
+              The desktop app: the same library in a window of its own, kept in a folder you
+              choose. There are no installers yet, so this one is built from the source.
             </p>
             <div class="act"><a class="ghost" href="#steps">How to build it</a></div>
           </article>
@@ -309,9 +318,8 @@
               <span class="pill pill-ready">Ready now</span>
             </header>
             <p>
-              Public and readable, with 484 tests and a CI run that builds every surface.
-              Not open source and not source-available: © 2026 Aniket Pandey, all rights
-              reserved.
+              Public to read, so that what this page says about privacy can be checked rather
+              than believed. Not open source: © 2026 Aniket Pandey, all rights reserved.
             </p>
             <div class="act">
               <a class="ghost" href="https://github.com/aniketpandey05/kona">Read the code</a>
@@ -382,49 +390,39 @@ npm run start:desktop</code></pre>
           <li>Evidence from chats and the open web, kept by whoever happened to be reading.</li>
           <li>A highlight in a space is the same highlight: change its note anywhere and it is changed.</li>
           <li>A space can be unfinished, which is what makes it worth opening on Monday.</li>
-          <li>
-            Everything anyone writes in a shared space is signed, so a copy coming back is
-            provably theirs.
-          </li>
         </ul>
 
         <p class="real">
-          <strong>The searching part already works, free.</strong> Point Kona at a folder
-          your team already shares and the libraries merge both ways, so a search of yours
-          covers every passage anyone has put in a shared space, each one still credited to
-          whoever found it. What the paid tier adds is the part that genuinely needs a
-          server: taking access back from one person, and names your organisation vouches
-          for rather than took on trust.
+          <strong>Spaces work today, for you.</strong> Five of them, free, each holding a
+          question, your notes and passages from anywhere you read. Other people in them is
+          what is not built. The demo shows what that would look like, on invented data, and
+          it is there to be argued with.
         </p>
         <figure class="shot shot-pair">
           <img
             src="./screenshots/team-spaces.jpg"
-            alt="Five shared spaces, three asking a question and two kept as shelves"
+            alt="The spaces in one person's library: Amoebas, Housing and Text matching, each with a count of its highlights"
             width="800"
-            height="563"
+            height="500"
             loading="lazy"
           />
           <img
             src="./screenshots/team-space.jpg"
-            alt="A space showing a question and the highlights gathered under it"
+            alt="One of those spaces: its question, a box for a note, and the three highlights gathered under it"
             width="800"
-            height="569"
+            height="500"
             loading="lazy"
           />
           <figcaption>
-            Left: the spaces a team has open, settled and unsettled. Right: one of them,
-            the decision at the top, then each finding with the highlights it rests on. The
-            first finding is held up by a Claude conversation <em>and</em> the Postgres
-            documentation, which is the sort of thing you only notice once they sit together.
+            Spaces in the library today, with nobody else in them: the list, and one of them
+            with its question and the passages gathered under it.
           </figcaption>
         </figure>
 
         <div class="cta">
-          <a class="primary" href="./team/#/tour">Open the live demo</a>
+          <a class="ghost" href="./team/#/tour">Open the demo</a>
         </div>
-        <p class="fine">
-          A real demo with invented data. No sign-up, and nothing is charged.
-        </p>
+        <p class="fine">A mock-up with invented data. No sign-up, and nothing is charged.</p>
       </section>
 
       <section id="pricing">
@@ -465,7 +463,7 @@ npm run start:desktop</code></pre>
               <li>On a phone, and inside Safari and Firefox, where neither a folder nor an app reaches</li>
               <li>Meaning from a model too, so it knows words you have never kept together</li>
             </ul>
-            <span class="soon">Coming soon</span>
+            <span class="soon">Not built yet</span>
           </article>
 
           <article class="tier tier-lead">
@@ -484,8 +482,8 @@ npm run start:desktop</code></pre>
               <li>Search that runs over everyone's highlights, not only your own</li>
               <li>Admin console and seats</li>
             </ul>
-            <span class="soon">Coming soon</span>
-            <a class="primary" href="./team/#/tour">Try the demo</a>
+            <span class="soon">Not built yet</span>
+            <a class="ghost" href="./team/#/tour">See the demo</a>
           </article>
 
           <article class="tier">
@@ -500,17 +498,16 @@ npm run start:desktop</code></pre>
               <li>EU or US data residency, DPA, SLA</li>
               <li>Self-hosted or VPC deployment</li>
             </ul>
-            <span class="soon">Coming soon</span>
-            <a class="ghost" href="mailto:sales@kona.example?subject=Kona%20Enterprise">Talk to us</a>
+            <span class="soon">Not built yet</span>
           </article>
         </div>
         <p class="fine centre">
-          Nothing here takes a card, and nothing above Free can be bought yet. What is
-          built today is the half of it that needs no server: sync through a folder you
-          already keep in step, on desktop Chrome, Edge and Brave, and handing a space to
-          somebody as a file. An account, sync with no folder to arrange, the phone, and
-          the rest of Team all wait on a server, which is also why Team has no price. The
-          demo shows the shape of it and
+          Nothing here takes a card, and nothing above Free can be bought yet. One piece of
+          Pro already works, and is in Free until there is a Pro to put it in: keeping your
+          library in step through a folder you already sync, on desktop Chrome, Edge and
+          Brave. Ticking which spaces that folder carries works too, though it is listed
+          under Team. Everything else above Free waits on a server, which is also why Team has no
+          price. The demo shows the shape of it and
           <a href="https://github.com/aniketpandey05/kona/blob/main/docs/enterprise.md"
             >the plan is written down</a
           >.
@@ -527,22 +524,15 @@ npm run start:desktop</code></pre>
         </p>
         <p>
           The paid tiers are the two things one device cannot do on its own. <strong>Pro</strong>
-          is your devices: the same library on the extension, the phone and the desktop
-          app, kept in step. <strong>Team</strong> is other people in it: handing a space
-          over and taking it back with their work, the discussion that comes with it, and
-          then the controls a folder cannot give you.
+          is your devices: the same library on all of them, kept in step. <strong>Team</strong>
+          is other people in it. Neither is built, so there is nothing to charge for and
+          nothing switched off.
         </p>
         <p>
-          Neither can be bought yet, and the half of each that needs no server is already
-          here: a folder you keep in step carries your library between desktops today, and
-          a space can be handed over as a file and come back with the other person&rsquo;s
-          work in it. What is missing from both is the server, and until it exists there is
-          nothing to charge for and nothing switched off.
-        </p>
-        <p>
-          The privacy claim is not a policy you have to take on trust either. The extension
-          makes no network requests at all, which you can confirm in about a minute with
-          your browser&rsquo;s network tab.
+          The privacy claim is not one you have to take on trust either. Kona has nowhere to
+          send anything, and the one request it ever makes is for a picture you ask it to
+          keep, when the page will not hand over the copy it already has. You can watch it
+          not happen in your browser&rsquo;s network tab.
         </p>
         <div class="cta">
           <a class="ghost" href="https://github.com/aniketpandey05/kona">Get it on GitHub</a>

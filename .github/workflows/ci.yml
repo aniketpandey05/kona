@@ -22,19 +22,27 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
       - run: npm ci
       - run: npm run compile
       - run: npm test
       - run: npm run build
       - run: npm run build:firefox
+      # What addons.mozilla.org runs on a submission. Its warnings are about
+      # code inside Preact and are expected; an error is a refusal.
+      - run: npm run lint:firefox
       # The Safari build is the extension half of the Apple version; the Xcode
       # wrap around it needs a Mac, so this is as far as CI can take it.
       - run: npm run build:safari
       - run: npm run build:site
       - run: npm run build:app
       - run: npm run build:team
+
+      # Everything above passes on a build that does not work, because none of
+      # it opens one. This puts the extension in the Chrome already on this
+      # machine and keeps a passage, leaves, and comes back to it.
+      - run: npm run smoke
 
       # The packaged extensions, so a release can be assembled from a green run.
       - run: npm run zip && npm run zip:firefox && npm run zip:safari

@@ -11,6 +11,8 @@ on:
       - 'team/**'
       - 'src/core/**'
       - 'src/ui/**'
+      - 'src/design/**'
+      - 'src/adapters/**'
       # The deploy is gated on compile and test, so a change to the tests alone
       # can be what turns a failing deploy into a passing one.
       - 'tests/**'
@@ -36,7 +38,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
       - run: npm ci
       - run: npm run compile

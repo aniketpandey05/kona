@@ -20,6 +20,23 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: '1.8.0',
+    notes: [
+      'A page you are reading can no longer open the panel or press anything in it. Until now a script on a site you had allowed could have done both, and read what was there, your other spaces included. This is the reason to update.',
+      'While you have the panel open, a page can still search for the words showing in it. It can find the name of the space you are filing into and which of its own words you marked, and some pages can notice what you type into a note. For anything private, use the library.',
+      'ChatGPT and Gemini have been changing how their pages are built, and Kona could not see the messages in the new ones. It is built to read both now, and says so if it cannot. We checked that on pages made to the same shape, not on a live account, so tell us if a chat gives you trouble.',
+      'The first thing you kept on a chat site used to be missing after a reload. It had been filed in the wrong place. New ones are filed properly and old ones are moved back where they belong.',
+      'Clicking a highlight in the library takes you to the words through Kona where it is installed, and it waits for a page or a chat that draws itself late. The link for everywhere else is worked out while you mark, from the page itself.',
+      'Reading a backup in, and keeping a folder in step, were both working on a different library from the one on screen, and it was empty. They work on yours now.',
+      'A backup carries your pictures and your own pens as well as your highlights and spaces.',
+      'A folder is asked about before anything is written to it: everything you keep, or only the spaces you tick.',
+      'On Android, words you share into Kona stay on the phone. They used to be part of the address asked of the web host. Open the app once before you share again.',
+      'The Markdown export links each passage, not only each page.',
+      'Escape closes the panel from inside it, and a highlight in it can be opened, changed and deleted from the keyboard.',
+      'You can keep words that run from one reply into the next, and words in a report beside a chat.',
+    ],
+  },
+  {
     version: '1.7.0',
     notes: [
       'Alt-click a second paragraph while the bar is up and the highlight reaches from the first one through it. Another click moves that end again, up the page or down it.',

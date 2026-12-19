@@ -2,10 +2,10 @@
   "name": "kona",
   "description": "Highlight text on web pages and in AI chats, keep it with your notes, and jump back to it.",
   "private": true,
-  "version": "1.7.0",
+  "version": "1.8.0",
   "type": "module",
   "engines": {
-    "node": ">=20"
+    "node": ">=22.12"
   },
   "scripts": {
     "dev": "wxt",
@@ -21,6 +21,8 @@
     "fonts": "node scripts/fonts-copy.mjs",
     "postinstall": "wxt prepare",
     "test": "vitest run",
+    "smoke": "node scripts/smoke.mjs",
+    "lint:firefox": "web-ext lint --source-dir .output/firefox-mv3",
     "dev:app": "vite --config app/vite.config.ts",
     "dev:site": "vite --config site/vite.config.ts",
     "build:site": "vite build --config site/vite.config.ts",
@@ -38,6 +40,7 @@
     "@preact/preset-vite": "^2.10.6",
     "electron": "^38.4.0",
     "happy-dom": "^20.14.5",
+    "playwright-core": "1.66.0",
     "typescript": "^5.9.3",
     "vite": "^8.1.5",
     "vitest": "^5.0.0",

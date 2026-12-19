@@ -1,8 +1,8 @@
 # Kona
 
 A browser extension that highlights text on web pages and in AI chats, saves it with
-your notes, and takes you back to the exact spot later. Everything is stored on your
-own computer and nothing is sent anywhere.
+your notes, and takes you back to the exact spot later. Everything is stored in your own
+browser. There is no account and no server.
 
 The library is organised by the page you read, so highlights about one topic read across
 five articles sit in five places. A **space** is where they sit in one: a name, the
@@ -19,19 +19,19 @@ Mac, and that build is in `apple/`.
 > with the steps below. See [Not yet](#not-yet) for what is not built, so nothing here
 > is a promise.
 
-![The side panel listing highlights in a chat](docs/screenshots/chat-panel.png)
+![The side panel beside an article, listing the passages kept from it](docs/screenshots/chat-panel.png)
 
 ## What it does
 
 **While you read**
 - **Kona installs able to read nothing at all.** Open a page worth keeping something from, click Kona in the toolbar, and allow that one site. The AI chats are not built in and are not special.
-- Select text on an allowed site and pick a colour from the bar that appears. That works on an ordinary page and inside a **ChatGPT**, **Claude** or **Gemini** conversation alike.
+- Select text on an allowed site and pick a colour from the bar that appears. Hold **Alt** and click to take a whole paragraph instead, and Alt-click another to take everything between. That works on an ordinary page and inside a **ChatGPT**, **Claude** or **Gemini** conversation alike.
 - Or right-click the selection and choose **Highlight with Kona**, handy on sites whose own selection popup covers ours.
 - Tap a highlight you already made and the same bar comes back, now with delete.
 - Add a note from that bar. Highlights with notes get a dotted underline. Tag it in the same box; tags pull related highlights together across sites.
 - A panel lists this page's highlights. Click one to jump to it and light it up.
 - Set a **space** from the panel and the panel says, in words, where your highlights are going. One that does not belong there comes back out in a tap.
-- In a long chat, jumping to a highlight in a part the site hasn't loaded yet scrolls up for you until it finds it.
+- In a long chat, jumping to a highlight in a part the site hasn't loaded yet looks through the chat for you, up and then down, and stops the moment you scroll yourself.
 - Deleting a highlight leaves an **Undo** for a few seconds.
 - Highlighting waits while a reply is still being written.
 
@@ -39,21 +39,23 @@ Mac, and that build is in `apple/`.
 - One library holds every highlight from every site, on the web rather than inside the extension, labelled with where it came from, filterable by colour, site and date, and searchable by text, note, page name or site.
 - **Archive** a highlight to take it out of the library's default list without losing it. It stays searchable, stays painted on its page, and stays in its spaces. Bring it back in a click.
 - Search finds the passage that says your thing in other words. Alongside the usual keyword ranking it measures which words keep turning up together in *your* highlights, and widens a query along those pairs, so a search for `downtime` turns up the one that only ever says `cutover`. It names the word that did it, and a library too small to have taught it anything claims nothing.
-- Clicking a highlight opens that page and scrolls straight to it, re-using the tab if it's already open.
-- Every highlight has a copyable link that lands on the exact spot. It is an ordinary URL
-  text fragment, so it works for people who don't have Kona, and on a phone.
-- Export what you're looking at as Markdown, one section per chat, with your notes, tags and a link back, which drops straight into Obsidian or Notion.
-- Export a backup file of everything, highlights, spaces and your name, and import it on another computer.
-- Or point Kona at a folder your machine already syncs (Drive, Dropbox, iCloud, OneDrive, Syncthing) and it keeps the library there. Your own folder keeps your own computers in step; a folder you share with somebody keeps a space in step with them, with no file to send and their replies arriving on their own. Kona makes no network request to do it; it writes a file, and something you already trust carries it.
-- Which folder it is decides who can read what, so Kona asks before writing anything. A folder of your own carries everything. **A folder you share carries only the spaces you tick, and only the passages those spaces cite**; nothing else in your library is written there.
-- Keeping that folder in step from inside a browser needs a folder picker, which only desktop Chrome, Edge and Brave have. Everywhere else, Firefox, Safari, the phone app, **Sync through a file** does the same pass by hand: open the file out of the folder, and Kona hands back the one to put where you found it. Same file, same merge, same choice of what goes in it, so a team is not split by somebody's browser.
+- Clicking a highlight opens that page at the words. With the extension in the same browser it goes to the tab that already has the page, waits for a page that draws itself late, and lights the passage up. Without it, the link does the landing.
+- Every highlight in the library is a link, so right-click it and copy the address to hand it
+  on. It is an ordinary URL text fragment aimed at the words, so it works for people who don't
+  have Kona, and on a phone, for as long as the page is one they can open and still has the
+  words. Where no words on the page would single the passage out, it opens the page.
+- Export everything as Markdown from Settings, one section per page or chat, with your notes, your tags and a link on each passage, which drops straight into Obsidian or Notion.
+- Export a backup file: your highlights with their notes, tags and colours, your spaces, your own pens and the pictures you kept. Read it in on another computer and it adds to what is there, never replacing anything newer.
+- Or point Kona at a folder your machine already syncs (Drive, Dropbox, iCloud, OneDrive, Syncthing). It keeps one file there in step with your library, every few seconds while the library is open, so another computer looking at the same folder has the same highlights and spaces. Kona makes no network request to do it; it writes a file, and something you already trust carries it. Pictures are not in that file. They are in the backup.
+- **Nothing is written to a folder until you say what it may carry**: everything you keep, or only the spaces you tick and the highlights in them. Everybody a folder is shared with can read what is in it, and Kona cannot see who that is.
+- Picking a folder needs something only desktop Chrome, Edge and Brave have. In Firefox, in Safari and on a phone, the backup file is the way across.
 - Or run **[the desktop app](#the-desktop-app)**, where a folder is a path rather than a permission. It keeps the folder in step on its own, on Windows, macOS and Linux alike, and it goes on doing it with the window shut.
 - Light, dark or match-your-system for Kona's own rooms. The panel inside a page is always its own dark slab, because it floats over somebody else's article and has to stay legible over anything.
 
 **When pages change**
-- Highlights are found again by their text and its surroundings, so they survive re-renders, edited messages and changed message ids.
+- Highlights are found again by their text and its surroundings, so they survive re-renders, text added above them, small edits and changed message ids. A reply written again in other words is a different passage, and Kona says it cannot find the old one rather than marking something near it.
 - A copy of the text is saved with each highlight, so you keep it even if the chat is deleted.
-- If a site changes its layout, the panel says so instead of failing silently.
+- If a chat site changes its layout, the mark in the corner and the panel say Kona no longer recognises the page, and it goes on highlighting the page as ordinary text.
 
 ## Screenshots
 
@@ -64,8 +66,8 @@ Mac, and that build is in `apple/`.
 | ![Spaces, gathering highlights by what you want to find out](docs/screenshots/spaces.png) | ![Archived, out of the way and still searchable](docs/screenshots/archived.png) |
 
 *Screenshots use a sample article and a seeded library.* All of them are captured at
-1280x800 from the running product by `node scripts/screenshots.mjs`, so they show what
-installs rather than a mock-up.
+1280x800 by `node scripts/screenshots.mjs`, from the same screens the extension and the
+library draw.
 
 ## Download
 
@@ -75,10 +77,10 @@ builds come from the
 your browser, unzip it somewhere you will not delete by accident, and load it.
 
 **Then allow a site.** Kona arrives able to read nothing, so it does nothing until you
-open a page, click Kona in the toolbar, and switch that site on. That is the whole of the
-setup, and it is why installing raises no permission warning.
+open a page, click Kona in the toolbar, and switch that site on. On a new install the
+toolbar button is behind the puzzle piece.
 
-**Chrome, Edge, Brave**, `kona-1.3.0-chrome.zip`
+**Chrome, Edge, Brave**, the zip ending in `-chrome`
 
 1. Unzip it.
 2. Open `chrome://extensions` and turn on **Developer mode**, top right.
@@ -88,14 +90,37 @@ The folder has to stay where it is: Chrome loads it from that path on every star
 moving or deleting it uninstalls Kona. Developer mode is only needed because the
 extension is not in the store yet.
 
-**Firefox**, `kona-1.3.0-firefox.zip`
+**Firefox**, the zip ending in `-firefox`
 
 1. Open `about:debugging#/runtime/this-firefox`.
 2. Click **Load Temporary Add-on** and choose the `manifest.json` inside the unzipped
    folder.
 
-Firefox drops temporary add-ons when it quits, so this needs doing again each session
-until the add-on is signed.
+Firefox drops a temporary add-on when it quits, **and what you kept goes with it**. Save a
+backup from Settings before you close it, or use another browser until the add-on is
+signed.
+
+### Updating
+
+Until the stores carry it, Kona cannot update itself. To move to a newer version without
+losing anything:
+
+1. In the library, open **Settings** and save a backup. You should not need it.
+2. Unzip the new version **over the folder you loaded the first time**, replacing what is
+   in it.
+3. On `chrome://extensions`, press the round arrow on Kona's card, then reload the tabs you
+   are reading in.
+
+The folder is the part that matters. Chrome knows an unpacked extension by where it is, so
+loading the new version from a different folder gives you a second Kona with an empty
+library. If that has happened, the first one still has yours. Have only one switched on at a
+time, because the library cannot show two:
+
+1. At `chrome://extensions`, switch the new one off. Open the library and download a backup
+   from Settings.
+2. Switch the old one off and the new one on. Reload the library, and read the backup in from
+   Settings.
+3. Once you have seen your highlights there, remove the old one.
 
 **Android**; nothing to download. Chrome on Android has no extensions, so Kona is an
 installable web app: open **<https://aniketpandey05.github.io/kona/app/>** and use
@@ -130,7 +155,7 @@ installed.
 
 Spaces are here too, and are the same thing they are on a desktop: a name, the question
 it is trying to settle, and the highlights gathered under it. A backup carries the spaces
-and your name as well as the highlights, so moving to a new phone brings the lot.
+as well as the highlights, so moving to a new phone brings the lot.
 
 ```bash
 npm run dev:app     # http://localhost:5179
@@ -192,10 +217,10 @@ npm run start:desktop
 ```
 
 Kona in a window of its own, on Windows, macOS and Linux. It exists for one reason: a
-web page only runs while you are looking at it. The extension can only sync while a Kona
-tab is open, because Manifest V3 stops a background page after a few seconds of quiet,
-and the phone app syncs when you tap it. Neither is wrong, and neither is *my highlights
-are on both my machines without my thinking about it*.
+web page only runs while you are looking at it. The library can only keep a folder in step
+while its tab is open, because Manifest V3 stops a background page after a few seconds of
+quiet. That is not wrong, and it is not *my highlights are on both my machines without my
+thinking about it*.
 
 This is. Closing the window hides it to the tray instead of quitting, and the renderer
 keeps running while it is hidden, so the folder stays in step while you are doing
@@ -203,17 +228,16 @@ something else. Start it with `--hidden`, which is what a launch-at-login entry 
 do, and it syncs without ever showing a window at all.
 
 The other half is that a folder here is a **path**, not a handle behind a permission.
-There is no picker to be missing, so Firefox and Safari are no different from Chrome, and
-nothing has to be granted again after a restart. The same engine, the same merge and the
-same choice of what the folder carries as everywhere else, `src/core` is shared, and the
-window renders the same UI as the phone app.
+There is no picker to be missing, and nothing has to be granted again after a restart. The
+engine, the merge and the choice of what the folder carries are the same as everywhere
+else, because `src/core` is shared, and the window renders the same UI as the phone app.
 
 What it is not:
 
 - **It is a peer on the folder, not a bridge into your browser.** It keeps its own
   library and meets your extension in the shared folder, the same way another computer
   would. On Chrome, Edge or Brave your extension is in that folder too and the loop is
-  closed; on Firefox and Safari the extension still does its hop by hand.
+  closed; from Firefox and Safari a backup file is still how highlights get there.
 - **There are no installers yet.** It builds and runs from source, as above. Packaging
   and signing for three platforms is real work and none of it is done.
 - **It does not reach a phone.** iOS and Android do not run this, and that is the gap
@@ -226,18 +250,14 @@ it, the claim that only running the thing can check.
 ## Spaces
 
 The library keeps everything you ever marked, newest first. A **space** is the other thing
-you need: one question, the handful of highlights that bear on it, what you concluded from
-them, and what you still do not know.
+you need: one question, and the handful of highlights that bear on it.
 
 Open **Spaces** from the library toolbar. Make one for whatever you are working out, a
 migration, a literature review, a decision somebody will ask you to justify, then gather
 the highlights that bear on it from anywhere in your library.
 
-That is enough. Three passages in a space and **Write it up** already gives you a
-document. Anything further is optional: write down a conclusion and it goes on top,
-citing the highlights it rests on. Mark the ones that cut against it, because evidence
-that all nods along is usually evidence that stopped looking. Keep a list of what is
-still unknown. Record the decision when there is one.
+That is enough. A space has a question, a note for what you make of it, labels, a place for
+pages you have not read yet, and the passages, in whatever order you put them.
 
 ![A space: its question, and the highlights gathered under it](docs/screenshots/space.png)
 
@@ -302,9 +322,8 @@ every claim cites the exact sentence it came from, and those citations work for 
 who has never installed Kona. A space with no question is just a shelf, like a prompt
 library, which is the same object with nothing to settle.
 
-The extension's own **Plans** page says all of this too, including which plan you are on
-and that nothing in it asks you for a card. `src/core/plans.ts` is the copy of record for
-what Kona costs; the landing page mirrors it.
+`src/core/plans.ts` is the copy of record for what Kona costs and what each plan would hold;
+the landing page mirrors it, and a test fails if the two disagree.
 
 There is also an admin page showing the entitlement token the client would be caching,
 because that is the part of billing worth getting right, a Stripe outage must never lock
@@ -340,26 +359,37 @@ in `DESIGN-LOG.md` and built nowhere.
 
 | Keys | What happens |
 |---|---|
-| `Alt+Shift+H` | Highlight the selected text in yellow |
+| `Alt`+click | Take the whole paragraph. Again on another, to take everything between them |
+| `Alt+Shift+H` | Highlight the selected text in the colour you used last |
 | `Alt+Shift+N` | Highlight it and open a note |
 | `Alt+Shift+↓` / `↑` | Go to the next or previous highlight, with a "3 of 7" marker |
 | `Ctrl+Enter` | Save the note you're writing |
-| `Esc` | Dismiss the bar over a selection, or close the note without saving |
+| `Enter` on a highlight in the panel | Go to it and open its bar, for its colour, note and delete |
+| `Esc` | Close the nearest thing: the bar, the note without saving, then the panel |
 
 Selecting text is not a request to highlight it, so `Esc` takes the bar away
 and leaves the selection alone. To stop Kona offering at all, there is a
 switch in the popup: off means no bar and nothing painted, on every site, and
 nothing is deleted, so your highlights come back the moment you turn it on.
 
-The first two are also listed along the bottom of the panel, and a welcome page walks through all of it the first time you install.
-
 ## Privacy
 
-Everything is stored in your browser, and the extension makes no network requests of any
-kind. **It asks for access to nothing when you install it**, so your browser raises no
-warning; you allow one site at a time, from the toolbar, and your browser's own extensions
-screen lists them and takes any of them back. Your backup file is the only copy that
-leaves the browser, and only when you export one.
+Everything is stored in your browser. There is no account, no server of ours and no
+analytics. **A new install can read no site**; you allow one at a time, from the toolbar,
+and your browser's own extensions screen lists them and takes any of them back. The one
+address it can reach from the start is `aniketpandey05.github.io`, Kona's own library page.
+A browser store names it at install; loading the folder by hand shows nothing.
+
+Two things touch the network. The library is a web page, so opening it downloads the page,
+though nothing you keep is in that request. And when you keep a picture and the page will
+not hand over the copy it already has, Kona asks for that picture again, without cookies and
+without saying which page you were on. A backup, an export, a folder you point it at and a link
+you copy all go where you put them.
+
+A page cannot open Kona's panel or press anything in it. While you have the panel open, a
+script on that page can still search for the words showing in it, so keep anything private to
+the library. The [privacy policy](https://aniketpandey05.github.io/kona/privacy.html)
+is the full list.
 
 ## Development
 
@@ -398,7 +428,7 @@ looks exactly like a broken demo and is not one.
 | Piece | Where |
 |---|---|
 | Site-specific markup, the only part that should break when a site changes | `src/adapters/` |
-| Which hostnames count as the same site | `src/core/enabledSites.ts` |
+| Which script runs on which host, and which hosts count as one site | `src/core/sites.ts` |
 | Flattening a message's text and mapping offsets to DOM ranges | `src/core/textIndex.ts` |
 | Storing a highlight as quote + surrounding context, and finding it again | `src/core/quote.ts` |
 | Finding the right message by id, fingerprint or nearby position | `src/core/locate.ts` |
@@ -414,12 +444,14 @@ looks exactly like a broken demo and is not one.
 | The landing page, and the root of the published site | `site/` |
 | Wrapping the Safari build in the app Apple requires around it | `apple/` |
 
+| Page logic: selection, navigation, jumping, storage | `src/content/controller.ts` |
+| Scrolling to the words, in whatever they scroll in | `src/content/landing.ts` |
+| Panel, bar and note card (Preact, in a closed shadow root) | `src/ui/` |
+| Welcome page, toolbar popup, background script, and the bridge to the library | `src/entrypoints/` |
+
 The built extension bundles Preact; its notice ships inside the package as
 `THIRD-PARTY-NOTICES.txt`. Nothing else Kona depends on ends up in the shipped code; the
 rest is build tooling.
-| Page logic: selection, navigation, jumping, storage | `src/content/controller.ts` |
-| Panel, toolbar and note card (Preact, in a shadow root) | `src/ui/` |
-| Library page, spaces page, plans page, welcome page, toolbar popup, background script | `src/entrypoints/` |
 
 ## Fixing a site that broke
 
@@ -453,9 +485,11 @@ against, and a zip built on somebody's laptop is not. Three steps:
    promotional tile. The 128×128 icon is `src/public/icon/128.png` and is in the zip
    as well.
 
-What that doc cannot give you: the $5 one-off developer registration, and a decision
-about which account the listing lives on, since the account that publishes it owns it.
+What that doc cannot give you: the $5 one-off developer registration, 2-Step Verification
+and a verified contact email on the account, and a decision about which account the listing
+lives on, since the account that publishes it owns it.
 
 ---
 
-© 2026 Aniket Pandey. All rights reserved.
+© 2026 Aniket Pandey. All rights reserved. Releases up to and including 1.1.0 were
+published under the AGPL, and those copies stay under it.

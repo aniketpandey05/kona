@@ -10,7 +10,7 @@
  * the same components against seeded data and can be pointed at a URL. The
  * dev server has to be up first:
  *
- *     npm run dev:harness
+ *     npx vite --config harness/vite.config.ts
  *     node scripts/screenshots.mjs
  *
  * Chrome writes PNG whatever the extension says, so these are .png.

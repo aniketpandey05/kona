@@ -1429,7 +1429,10 @@ core promise exercised rather than reasoned about: mark a passage, leave,
 come back, land on the exact words. On an ordinary article, and on each of the
 three chat adapters.
 
-**All four work.** Each files under its own key, `marks:web:<url>`,
+**All four work, on the copies of their markup kept in `harness/`.** This first
+said *all four work* and stopped there, which is a claim about the live sites
+and was never checked on them. By December the copies had fallen behind what
+ChatGPT and Gemini serve. Each files under its own key, `marks:web:<url>`,
 `marks:claude:…`, `marks:gemini:…`, `marks:chatgpt:…`, each paints after a
 reload, and the panel row flashes the passage when clicked.
 
@@ -1997,7 +2000,8 @@ its indent and has to keep starting under the words.
 **A link that admitted to being one.** The passage in the library is an `<a>`
 and said nothing about it: pointing at the one thing on the screen that goes
 somewhere did not change it, and focusing it drew Chrome's own ring while the
-theme switch, the pen squares and both row controls drew Kona's. It now draws
+theme switch drew Kona's (this first said the pen squares and the row controls
+did as well, and they did not until 17 December). It now draws
 Kona's too. The hover went on the row rather than on the words, because the
 passage fills its row and two overlapping hover states say the same thing
 twice. An underline was the other option and is wrong here: a passage is four
@@ -2013,11 +2017,10 @@ either theme being named: lighter where the ink is light, darker where it is
 dark. The nav rows were on the same token for the same purpose and got the
 same fix, so the two hovers in this app are one rule.
 
-Nothing moved. The heading, the filter chips, the rail and the line under the
-passage all sit at 268 and the words at 283, which is the rail plus its gap;
-the rows gained twelve either side for the tint to sit in and the list was
-pulled back out by the same twelve, so the extra width is the tint and the
-hairline and not one character of text.
+*Corrected 17 December.* This said nothing moved. The words did: they sit ten
+pixels further left than before and run twelve wider, because the rows gained
+room for the tint and the list was pulled back out by more than the passage
+was pushed in.
 
 What this pass did not touch: no token changed, no decision changed, and the
 DESIGN-LOG has nothing new in it. One file, and most of the diff is the
@@ -2121,11 +2124,69 @@ Both files also got the reduced-motion block the slab's three stylesheets
 have had all along. The popup's switch knob and the welcome button's press
 are the only two things in either page that actually travel.
 
+## 1.8.0, after reading all of it
+
+*17 to 19 December.* No new feature asked for this. It came from going through
+the whole product, trying each thing it says it does, and fixing what did not
+hold. `RELEASE_NOTES.md` says it for somebody who uses Kona. This is the part
+that matters to whoever builds next.
+
+**The panel was open to the page it was on.** The layer sat in an open
+shadow root under a fixed name and acted on clicks a script had made. It is a
+closed root now, under a name picked afresh on every load, and only trusted
+events count. `scripts/smoke.mjs` keeps a hostile page for it.
+
+**What that did not close**, measured and not guessed: `window.find` reaches
+text in a closed root, so an open panel can be read by the page it is on, and
+a listener on the window from before Kona started hears what is typed in a
+note. `user-select: none` was tried and did not stop the first. The way to
+close both is an extension frame, which is in `TO-PRODUCTION.md`.
+
+**A highlight placed wrongly is worse than one not placed (13, 19).** The
+matcher had two ways of being wrong: the same words somewhere else, and a
+paragraph that only resembles the one that was removed. Words found with less
+than half of what surrounded them are now doubted and looked for again before
+anything is painted. On old and new revisions of eight real pages, wrong
+places went from 30 to 14 over three years and from 8 to 1 over one.
+
+*Left:* the thresholds were fitted on those eight pages. A near copy of a
+paragraph that has gone can still be taken for it.
+
+**A link that cannot be aimed is not aimed.** The old links cut words in half
+and missed about half the time. Links carry words worked out from the page
+while marking. For a highlight from before that, whose words turn up all over
+a page, the link opens the page: 2 of 455 old ones open at the wrong words,
+where 13 did, and 33 open with nothing lit, where 18 did. Of 435 made now, 422
+opened on the passage, 13 near it and none in the wrong place.
+
+**Looking for what is not there has a budget.** An approximate look reads the
+whole page, and a page with a clock on it asked for one every second. Looks
+come in short slices with rests that grow with what they cost, and never again
+on a page that has not changed. `LOOK_SLICE_MS` and its neighbours in
+`controller.ts`.
+
+**Two libraries (3c, 3e).** Restore and folder sync wrote to the web page's own
+storage, which is empty wherever the extension is. Both go through the bridge.
+
+**Chats.** ChatGPT and Gemini have moved their markup, and the adapters read
+old and new. The fixtures in `tests/support/chatPages.ts` are written by hand
+from other people's measurements. **No live account has been tried.**
+
+**The keyboard.** `src/ui/focus.ts` holds one rule: when a thing closes, the
+keyboard goes back where it was, and only if a keyboard was being used. That
+has to be judged as focus arrives. Asked later, the Escape that closes the
+panel makes the browser say yes for somebody who used a mouse all along.
+
+**`npm run smoke`** loads the real build into a real Chrome and does what a
+person would, in twenty-two steps. CI runs it. The unit tests run in an
+imitation that draws nothing, and were all green on the day a backup could not
+be read back in.
+
 ## Where it stands
 
 | | |
 | --- | --- |
-| Tests | 644 |
+| Tests | 1,065, and 22 steps in a real Chrome |
 | What the product claims it can do | only what it does |
 | Needs a server, so cannot be built | an account (5), sync and what privacy means then (6), two devices disagreeing (21), everything above Free (11) |
 | Sync that does exist | through a folder you already keep in step, desktop Chrome, Edge and Brave only, and it merges by never deleting where 21 settled on the latest change winning |

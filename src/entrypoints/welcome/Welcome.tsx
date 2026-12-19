@@ -89,13 +89,12 @@ function FirstTime({ onFinish }: { onFinish: () => void }) {
         <p>
           Anywhere you read, once you allow the site: an article, a
           documentation page, a paper. <strong>Including AI chats.</strong> A
-          conversation with ChatGPT, Claude or Gemini is reading, the good part
-          is worth keeping, and nothing else treats it as a page.
+          conversation with ChatGPT, Claude or Gemini is reading too, and it
+          goes in the same library as everything else.
         </p>
         <p class="wel-quiet">
-          Kona arrives able to read nothing at all, including those three. Open
-          a page you want to keep something from, click Kona in the toolbar, and
-          allow that one site. Nothing before that.
+          Kona arrives able to read nothing at all, including those three. It
+          asks for one site at a time, when you are standing on it.
         </p>
       </section>
 
@@ -112,14 +111,37 @@ function FirstTime({ onFinish }: { onFinish: () => void }) {
           <dd>With other people.</dd>
         </dl>
         <p class="wel-quiet">
-          An account is for keeping devices in step and nothing else. Free never
-          needs one, and without one nothing leaves this machine.
+          Free is what you have just installed. The other two are not built yet.
+          Free never needs an account, and nothing you keep leaves this machine
+          unless you put it somewhere yourself.
         </p>
+      </section>
+
+      {/* The hand-over, which used to be a button saying *take me to Kona* on a
+          page that had nowhere to take anybody. The first real highlight
+          happens somewhere else, so what helps is how to get to it, and the
+          step people lose is the first: a new install is put behind the puzzle
+          piece, where nobody looks. */}
+      <section class="wel-section">
+        <h2>Now, on a page of your own</h2>
+        <ol class="wel-steps">
+          <li class="wel-step wel-step--now">
+            Open something you are reading: an article, or a chat you already have.
+          </li>
+          <li class="wel-step wel-step--now">
+            Click Kona in the toolbar. If it is not there, it is behind the
+            puzzle piece, and the pin beside its name keeps it in view.
+          </li>
+          <li class="wel-step wel-step--now">
+            Switch on <em>Highlight on</em> that site, and allow it when the
+            browser asks. Then select any words.
+          </li>
+        </ol>
       </section>
 
       <div class="wel-finish">
         <button type="button" class="wel-button" onClick={onFinish}>
-          That’s it, take me to Kona
+          Got it
         </button>
         <p class="wel-quiet">
           This page becomes <strong>About</strong> once you have been through
@@ -288,9 +310,9 @@ function RoundTrip() {
 
       {step === 'found' && (
         <p class="wel-landed">
-          That is the whole of Kona. It does the same thing on a page that has
-          been rewritten since you marked it, and says so plainly when the
-          passage is truly gone, because your copy of it is kept either way.
+          That is the whole of Kona. It does the same on a page that has been
+          edited since you marked it, and when the passage is truly gone it says
+          so plainly, because your copy of it is kept either way.
         </p>
       )}
     </section>
@@ -336,8 +358,11 @@ function Questions() {
 
       <h3>Where do my highlights live?</h3>
       <p>
-        On this device. Without an account nothing leaves it at all: no server, no
-        sync, nothing fetched because of a page you kept something from.{' '}
+        In this browser, on this device. There is no server and no account. The
+        one thing Kona ever asks the web for is a picture you choose to keep,
+        and only when the page will not hand over the copy it already has.
+        Removing Kona removes what it kept, so save a copy first, from Settings
+        in the library.{' '}
         <button type="button" class="wel-link" onClick={openLibrary}>
           Open your library
         </button>

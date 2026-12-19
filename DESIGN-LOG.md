@@ -618,6 +618,12 @@ is the first sentence Kona says about itself, and it is a demand. With
 nothing, and asks for a site while you are standing on a page you want to keep
 something from. A better install, and a far easier store review.
 
+*Corrected 17 December: there is one line left.* The library is a web page and
+the extension has to be able to talk to it, so the manifest names
+`aniketpandey05.github.io/kona` and Chrome says so at install. It is Kona's own
+address and not a site anybody reads, which is a different sentence from the
+one above, and it is not the same as no sentence.
+
 What is given up: ChatGPT no longer works the second Kona is installed. It
 costs one grant, in the one place where granting makes sense.
 
