@@ -1,10 +1,46 @@
 import { describe, expect, it } from 'vitest';
 import { createBackup, readBackup } from '../src/core/backup';
 import { makePerson } from '../src/core/people';
-import { addComment, addFinding, addMark, createSpace, recordDecision } from '../src/core/spaces';
+import {
+  addComment,
+  addFinding,
+  addLink,
+  addMark,
+  addQuestion,
+  createSpace,
+  labelSpace,
+  recordDecision,
+  setNote,
+  setSettled,
+  type Space,
+} from '../src/core/spaces';
 import { paged, type Mark } from '../src/core/types';
 
 const mark = (id: string) => ({ id, site: 'chatgpt', pageId: 'c1', snapshot: 'some text' }) as Mark;
+
+/** A highlight with every field it can have, so that losing one is noticed. */
+const everything = (id: string): Mark =>
+  ({
+    id,
+    site: 'chatgpt',
+    pageId: 'c1',
+    pageTitle: 'Upgrading Postgres',
+    url: 'https://chatgpt.com/c/c1',
+    message: { messageId: 'x', role: 'assistant', index: 2, fingerprint: 'f' },
+    quote: { exact: 'some text', prefix: 'before ', suffix: ' after', start: 7 },
+    label: 'Some',
+    color: '#14b8a6@45',
+    landing: 'lost',
+    image: { src: 'https://example.org/a.png', index: 1, width: 10, height: 20, kept: true },
+    note: 'mine',
+    order: 3,
+    tags: ['one', 'two'],
+    snapshot: 'some text',
+    archivedAt: 30,
+    createdAt: 10,
+    updatedAt: 20,
+    addedLater: 'by a later Kona',
+  }) as unknown as Mark;
 
 describe('backup', () => {
   it('survives a round trip', () => {
@@ -12,7 +48,7 @@ describe('backup', () => {
     // on anything coming through a door: the new one for this copy of Kona,
     // the old one for whatever is reading the same file on the other side of
     // a store review.
-    const marks = [mark('a'), mark('b')];
+    const marks = [everything('a'), everything('b')];
     expect(readBackup(createBackup(marks)).marks).toEqual(marks.map(paged));
   });
 
@@ -123,5 +159,85 @@ describe('a backup that has to move everything', () => {
     const restored = readBackup(file);
     expect(restored.marks).toHaveLength(2);
     expect('identity' in restored).toBe(false);
+  });
+});
+
+/**
+ * Every field a space and a highlight have, through a file and back.
+ *
+ * Four of a space's were dropped on the way in while the screen said the
+ * backup restored everything, and nothing noticed because nothing set them.
+ */
+describe('a backup with everything in it', () => {
+  const priya = { ...makePerson('Priya', 'p1'), key: 'k' };
+  const PICTURE = 'data:image/webp;base64,UklGRg==';
+
+  function full(): Space {
+    let space = createSpace('Upgrade', 'Can we do it without downtime?', 100);
+    space = addMark(space, 'a', priya, 110);
+    space = addMark(space, 'b', priya, 115);
+    space = addComment(space, 'a', 'This is the one that bit us.', priya, 120);
+    space = addFinding(space, 'Link mode is faster', 'supports', ['a'], priya, 130);
+    space = addQuestion(space, 'And the replicas?', 135);
+    space = recordDecision(space, 'Go in January.', priya, 140);
+    space = setSettled(space, 'a', true, 150);
+    space = setNote(space, 'Rehearse it on a copy first.', 160);
+    space = labelSpace(space, 'work, q1', 170);
+    space = addLink(space, 'https://example.org/replicas', 'Replicas', 180);
+    return { ...space, position: 2 };
+  }
+
+  it('gives back every field of a highlight and a space', () => {
+    const marks = [everything('a'), everything('b')];
+    const spaces = [full()];
+    const restored = readBackup(
+      createBackup(marks, spaces, [], {
+        pens: ['yellow', '#14b8a6@45'],
+        pictures: { a: PICTURE },
+      }),
+    );
+    expect(restored.marks).toEqual(marks.map(paged));
+    expect(restored.spaces).toEqual(spaces);
+    expect(restored.pens).toEqual(['yellow', '#14b8a6@45']);
+    expect(restored.pictures).toEqual({ a: PICTURE });
+  });
+
+  it('is still version 2, so an older Kona can read it', () => {
+    const file = JSON.parse(createBackup([mark('a')], [], [], { pictures: { a: PICTURE } }));
+    expect(file.version).toBe(2);
+  });
+
+  it('keeps a note that was emptied, which is not the same as never written', () => {
+    const { spaces } = readBackup(createBackup([mark('a')], [setNote(full(), '', 200)]));
+    expect(spaces[0]?.note).toBe('');
+  });
+
+  it('gives no link to a page to read that is not a web address', () => {
+    const space = { ...full(), links: [{ url: 'javascript:alert(1)', addedAt: 1 }, 'nope', null] };
+    const { spaces } = readBackup(createBackup([mark('a')], [space as unknown as Space]));
+    expect(spaces[0]?.links).toEqual([]);
+  });
+
+  it.each([
+    ['an address', 'https://example.org/a.png'],
+    ['a drawing that can hold a script', 'data:image/svg+xml;base64,PHN2Zz4='],
+    ['a page', 'data:text/html;base64,PGI+'],
+    ['something that is not its bytes', 'data:image/png;base64,"><script>'],
+    ['nothing', 'data:image/png;base64,'],
+    ['a number', 7],
+    ['one far too large', `data:image/png;base64,${'A'.repeat(8_000_001)}`],
+  ])('takes %s for no picture at all', (_what, data) => {
+    const file = JSON.stringify({ marks: [mark('a')], pictures: { a: data } });
+    expect(readBackup(file).pictures).toEqual({});
+  });
+
+  it('takes a picture only for a highlight in the same file', () => {
+    const file = JSON.stringify({ marks: [mark('a')], pictures: { b: PICTURE } });
+    expect(readBackup(file).pictures).toEqual({});
+  });
+
+  it('takes nothing from pens or pictures that are neither', () => {
+    const file = JSON.stringify({ marks: [mark('a')], pens: ['url(x)', 3, 'blue'], pictures: 'x' });
+    expect(readBackup(file)).toMatchObject({ pens: ['blue'], pictures: {} });
   });
 });

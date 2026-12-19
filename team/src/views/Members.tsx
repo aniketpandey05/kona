@@ -36,7 +36,7 @@ export function Members({
         <div>
           <h1>Members</h1>
           <p class="subtle">
-            {seats} seats in use · billed for {billed} · ${billed * 14}/month
+            {seats} seats in use · billed for {billed}
           </p>
           <p class="subtle view-how">
             A seat is billed only once somebody accepts, so an invitation sitting

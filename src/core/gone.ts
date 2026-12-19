@@ -48,12 +48,13 @@ export function prune(gone: readonly Gone[], now = Date.now()): Gone[] {
 }
 
 /**
- * Both sides' tombstones, keeping the earliest time for anything in both.
+ * Both sides' tombstones, keeping the latest time for anything in both.
  *
- * Earliest rather than latest, because the question a tombstone answers is
- * *was this deleted before that copy was written*, and the first machine to
- * delete it is the one that answers it. Taking the later time would let a
- * stale copy of the highlight slip back in between the two.
+ * It kept the earliest, which was harmless while a deletion was the end of a
+ * highlight. Undo and a restored backup both bring one back with a new time
+ * on it, and something deleted, brought back and deleted again has two
+ * deletions on record. Only the later one is later than the copy in between,
+ * so only the later one can win, and 21 settled that the latest change does.
  */
 export function mergeGone(
   mine: readonly Gone[],
@@ -64,12 +65,24 @@ export function mergeGone(
   for (const one of [...mine, ...theirs]) {
     if (typeof one?.id !== 'string' || !Number.isFinite(one.at)) continue;
     const already = all.get(one.id);
-    all.set(one.id, already === undefined ? one.at : Math.min(already, one.at));
+    all.set(one.id, already === undefined ? one.at : Math.max(already, one.at));
   }
   return prune(
     [...all].map(([id, at]) => ({ id, at })),
     now,
   );
+}
+
+/**
+ * The list without one of them: a highlight that was brought back.
+ *
+ * The record has to go as well as be outlived. The copy that came back is
+ * newer, so it already wins here, but a deletion nobody meant any more would
+ * still be carried to every machine that syncs.
+ */
+export function withoutGone(gone: readonly Gone[], ids: readonly string[]): Gone[] {
+  const back = new Set(ids);
+  return gone.filter((one) => !back.has(one.id));
 }
 
 /** When this was deleted, if anybody still remembers it being deleted. */

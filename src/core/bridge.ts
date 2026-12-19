@@ -1,3 +1,4 @@
+import type { Gone } from './gone';
 import type { Mark, PenId, SiteId } from './types';
 import type { Space } from './spaces';
 
@@ -63,8 +64,30 @@ export function konaAppUrl(path = '', dev = false): string {
   return `${origin}/app/${path}`;
 }
 
+/**
+ * What an extension says it can do, beyond reading and writing the library.
+ *
+ * Said rather than worked out from the version number, because the page
+ * deploys the day it lands and the extension waits on a store review: a new
+ * page has to know that an old extension cannot do a thing *before* it offers
+ * to, and what it must never do is quietly do it to the page's own store
+ * instead. An extension from before this says nothing, which means none.
+ *
+ * - `restore`: reading a backup in, pictures included.
+ * - `sync`: everything a folder pass needs, the record of deletions with it.
+ * - `open`: going to a highlight and landing on the words.
+ */
+export const BRIDGE_CAN = ['restore', 'sync', 'open'] as const;
+export type BridgeCan = (typeof BRIDGE_CAN)[number];
+
+/** What a batch did here. */
+export interface TookIn {
+  added: number;
+  updated: number;
+}
+
 export type BridgeRequest =
-  /** Is the extension here at all, and which version. */
+  /** Is the extension here at all, which version, and what it can do. */
   | { kind: 'hello' }
   | { kind: 'marks' }
   | { kind: 'saveMark'; mark: Mark }
@@ -84,14 +107,31 @@ export type BridgeRequest =
    * hundred pictures would be megabytes crossing the bridge on every read,
    * for rows nobody has scrolled to.
    */
-  | { kind: 'image'; markId: string };
+  | { kind: 'image'; markId: string }
+  /** What was deleted on this device, and when (gone.ts). */
+  | { kind: 'gone' }
+  /** A deletion made somewhere else, at the time it was made there. */
+  | { kind: 'removeById'; id: string; at: number }
+  /**
+   * Copies out of a synced folder. Unlike `saveMark` and `saveSpace` these
+   * never win over a later change that is already here.
+   */
+  | { kind: 'takeMarks'; marks: Mark[] }
+  | { kind: 'takeSpace'; space: Space }
+  /** A backup somebody asked to have read in. Its pictures follow, one each. */
+  | { kind: 'importBackup'; marks: Mark[]; spaces: Space[]; pens: PenId[] }
+  | { kind: 'savePicture'; markId: string; data: string }
+  /** Go to the page this was marked on, and land on the words. */
+  | { kind: 'open'; mark: Mark };
 
 export type BridgeReply =
-  | { kind: 'hello'; version: string }
+  | { kind: 'hello'; version: string; can?: readonly BridgeCan[] }
   | { kind: 'marks'; marks: Mark[] }
   | { kind: 'spaces'; spaces: Space[] }
   | { kind: 'pens'; pens: PenId[] }
   | { kind: 'image'; data: string | null }
+  | { kind: 'gone'; gone: Gone[] }
+  | { kind: 'imported'; marks: TookIn; spaces: TookIn; pens: number }
   | { kind: 'ok' }
   | { kind: 'error'; message: string };
 

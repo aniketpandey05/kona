@@ -18,6 +18,22 @@
   font-family: var(--kona-font-ui);
 }
 
+/*
+ * Where the keyboard is, for everything in this room that can be pressed.
+ *
+ * One rule for all of it, as `shadow.css` does for the panel, because one rule
+ * each is how only two of them came to have one: the rows in the sidebar, the
+ * chips, the pens and both controls on a passage were all left to whatever the
+ * browser draws, and the search box had taken even that away. A field you type
+ * in shows it on its own edge instead.
+ */
+.lib a:focus-visible,
+.lib button:focus-visible,
+.lib select:focus-visible {
+  outline: 2px solid var(--kona-accent);
+  outline-offset: 2px;
+}
+
 .lib-sr {
   position: absolute;
   width: 1px;
@@ -65,12 +81,6 @@
 
 .lib-theme:hover {
   color: var(--kona-paper-ink);
-  background: var(--kona-paper-sunken);
-}
-
-.lib-theme:focus-visible {
-  outline: 2px solid var(--kona-accent);
-  outline-offset: 2px;
 }
 
 .lib-bars {
@@ -113,6 +123,11 @@
   background: var(--kona-paper-raised);
   border: 1px solid var(--kona-paper-line-strong);
   border-radius: 11px;
+}
+
+/* The box is the field, so the box says so: the input inside it has no edge. */
+.lib-search:focus-within {
+  border-color: var(--kona-accent);
 }
 
 .lib-search input {
@@ -173,6 +188,15 @@
   background: var(--kona-paper-sunken);
 }
 
+/* A name somebody else chose the length of. It breaks where it has to, in the
+   middle of a word if there is nowhere better, rather than running out over
+   the passages. */
+.lib-nav-name {
+  min-width: 0;
+  padding: var(--kona-space-4) 0;
+  overflow-wrap: anywhere;
+}
+
 .lib-nav-count {
   margin-left: auto;
   font-size: var(--kona-text-sm);
@@ -181,6 +205,7 @@
 }
 
 .lib-nav-dot {
+  flex-shrink: 0;
   width: 7px;
   height: 7px;
   border-radius: var(--kona-radius-pill);
@@ -218,6 +243,18 @@
   margin-top: auto;
   padding-top: var(--kona-space-20);
   border-top: 1px solid var(--kona-paper-line);
+}
+
+.lib-nav-report {
+  margin: var(--kona-space-8) 0 0;
+  padding: 0 var(--kona-space-12);
+  font-size: var(--kona-text-sm);
+  color: var(--kona-paper-ink-muted);
+}
+
+.lib-nav-report a {
+  color: inherit;
+  text-underline-offset: 2px;
 }
 
 .lib-main {
@@ -340,8 +377,8 @@
 .lib-list {
   display: flex;
   flex-direction: column;
-  /* Out by exactly the padding the rows gained, so the passages stay where
-     they were and only the tint and the hairline reach wider. */
+  /* Out by the padding of the rows, so the words line up with the heading and
+     the chips above them, and the tint and the hairline reach wider. */
   margin: 0 calc(var(--kona-space-12) * -1);
   padding: 0;
   list-style: none;
@@ -366,9 +403,8 @@
   display: flex;
   align-items: flex-start;
   gap: var(--kona-space-10);
-  /* 12 either side rather than 2, so the hover below has somewhere to sit
-     instead of stopping against the words. The list is pulled back out by the
-     same 12, so not one character moves. */
+  /* 12 either side, so the hover below has somewhere to sit instead of
+     stopping against the words. The list is pulled back out by the same 12. */
   padding: var(--kona-space-16) var(--kona-space-12);
   border-bottom: 1px solid var(--kona-paper-line);
   border-radius: var(--kona-radius-md);
@@ -379,23 +415,23 @@
 }
 
 /*
- * Which row you are on.
+ * Which one you are on.
  *
- * The same tint the nav rows and the theme switch already use, for the same
- * reason: it is what this screen means by *here*. A list of passages is the
- * one place it was missing, and a long row of prose is where you most want to
- * be told which one you are about to open.
+ * One tint for everything here that answers a pointer, because it is what this
+ * screen means by *here*. A long row of prose is where you most want to be
+ * told which one you are about to open.
  */
 .lib-row:hover,
-.lib-nav-item:hover {
+.lib-nav-item:hover,
+.lib-theme:hover,
+.lib-chip:not(.lib-chip--pens, .lib-chip--on):hover,
+.sp-card:hover {
   /*
-   * Not `--kona-paper-sunken`, which is what this app used for a hover
-   * everywhere and what a sunken *surface* is for. Against light paper it
-   * happens to read, and against the dark it is five values away from the
-   * page, so the rule was decoration rather than feedback. The ink at a few
-   * per cent moves the right way in both without either theme being named:
-   * lighter where the ink is light, darker where it is dark. `site.css` has
-   * mixed accent into a surface this way since it was written.
+   * Not `--kona-paper-sunken`, which is what a sunken *surface* is for.
+   * Against the dark paper it is five values away from the page, so a hover
+   * made of it cannot be seen. The ink at a few per cent moves the right way
+   * in both without either theme being named: lighter where the ink is light,
+   * darker where it is dark.
    */
   background: color-mix(in srgb, var(--kona-paper-ink) 5%, transparent);
 }
@@ -429,20 +465,15 @@
 /*
  * And a link has to say so when you reach for it.
  *
- * It said nothing at all: pointing at the one thing on this screen that goes
- * somewhere did not change it, and focusing it drew Chrome's own ring while
- * the theme switch, the pen squares and both row controls draw Kona's. The
- * passage was the only control here that never admitted to being one.
- *
- * The ring is here; the hover is on the row, further up this file, because
- * the passage fills its row and two overlapping hover states would be saying
- * the same thing twice. An underline was the other option and is wrong: a
+ * The ring sits further out than the one everything else in this file has,
+ * because a passage is prose and wants room around it. The hover is on the
+ * row, further up, because the passage fills its row and two overlapping hover
+ * states would be saying the same thing twice. An underline was the other option and is wrong: a
  * passage is four lines of serif prose, and underlining the whole of it on
  * the way past turns a library into a page of hyperlinks.
  */
 .lib-list a.kona-passage-text:focus-visible,
 .sp-list a.kona-passage-text:focus-visible {
-  outline: 2px solid var(--kona-accent);
   outline-offset: 3px;
   border-radius: var(--kona-radius-sm);
 }
@@ -540,6 +571,20 @@
   align-items: center;
   gap: var(--kona-space-4);
   margin-left: auto;
+}
+
+/* Where all of this lives, under the list. Always the same line in the same
+   place, so it is there to be read and never arrives to be dismissed (23). */
+.lib-lives {
+  max-width: 62ch;
+  margin: var(--kona-space-24) 0 0;
+  font-size: var(--kona-text-sm);
+  line-height: var(--kona-leading-normal);
+  color: var(--kona-paper-ink-muted);
+}
+
+.lib-lives a {
+  color: var(--kona-accent-link);
 }
 
 .lib-none {
@@ -850,8 +895,9 @@
   cursor: pointer;
 }
 
-.sp-card:hover {
-  background: var(--kona-paper-sunken);
+/* Inside its own edge: the frame it fills cuts off whatever is drawn outside. */
+.sp-list .sp-card:focus-visible {
+  outline-offset: -3px;
 }
 
 .sp-card-name {
@@ -916,6 +962,10 @@
   color: var(--kona-paper-ink-muted);
 }
 
+.set-quiet + .set-quiet {
+  margin-top: var(--kona-space-8);
+}
+
 .set-input {
   flex: 1 1 200px;
   min-width: 0;
@@ -935,6 +985,42 @@
   color: var(--kona-paper-ink-note);
   background: var(--kona-paper-sunken);
   border-radius: var(--kona-radius-md);
+}
+
+/* What a folder may carry. A question with its answers under it, so it is
+   drawn as one block rather than as three more rows of Settings. */
+.set-carries {
+  margin: var(--kona-space-12) 0;
+  padding: var(--kona-space-12) var(--kona-space-16);
+  border: 1px solid var(--kona-paper-line-strong);
+  border-radius: var(--kona-radius-md);
+}
+
+.set-carries legend {
+  padding: 0 var(--kona-space-6);
+  font-weight: var(--kona-weight-medium);
+  color: var(--kona-paper-ink-heading);
+}
+
+.set-carry {
+  display: flex;
+  gap: var(--kona-space-10);
+  align-items: baseline;
+  margin-top: var(--kona-space-12);
+  font-size: var(--kona-text-base);
+  color: var(--kona-paper-ink-note);
+  cursor: pointer;
+}
+
+.set-carry small {
+  display: block;
+  font-size: var(--kona-text-sm);
+  line-height: var(--kona-leading-normal);
+  color: var(--kona-paper-ink-muted);
+}
+
+.set-carry-spaces {
+  margin-left: var(--kona-space-24);
 }
 
 /* 23: a sync that stopped is the only thing Kona ever speaks up about. */
@@ -1209,6 +1295,10 @@
   border-radius: var(--kona-radius-md);
   color: var(--kona-paper-ink-faint);
   font-size: var(--kona-text-sm);
+}
+
+.pen-hex-field:focus-within {
+  border-color: var(--kona-accent);
 }
 
 .pen-hex-field input {

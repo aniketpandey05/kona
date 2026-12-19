@@ -107,3 +107,22 @@ describe('keeping one out after all', () => {
     expect(await keepOutOfActiveSpace('m1')).toBeNull();
   });
 });
+
+describe('two highlights filed at the same moment', () => {
+  // Each read the space, added its own and saved the whole thing, so the
+  // second save took the first one back out.
+  it('both go in', async () => {
+    const space = await aSpace('Amoebas');
+    await setActiveSpaceId(space.id);
+    await Promise.all([fileIntoActiveSpace('m1'), fileIntoActiveSpace('m2')]);
+    expect((await loadSpaces())[0]?.markIds).toEqual(['m1', 'm2']);
+  });
+
+  it('and one taken out while another goes in stays out', async () => {
+    const space = await aSpace('Amoebas');
+    await setActiveSpaceId(space.id);
+    await fileIntoActiveSpace('m1');
+    await Promise.all([keepOutOfActiveSpace('m1'), fileIntoActiveSpace('m2')]);
+    expect((await loadSpaces())[0]?.markIds).toEqual(['m2']);
+  });
+});

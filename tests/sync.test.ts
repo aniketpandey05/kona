@@ -1,7 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { readBackup } from '../src/core/backup';
 import { makePerson } from '../src/core/people';
-import { addComment, addFinding, addMark, createSpace, type Space } from '../src/core/spaces';
+import {
+  addComment,
+  addFinding,
+  addLink,
+  addMark,
+  createSpace,
+  graveOf,
+  labelSpace,
+  moveSpace,
+  removeMark as takeOut,
+  rename,
+  setNote,
+  type Space,
+} from '../src/core/spaces';
 import {
   changedHere,
   syncByHand,
@@ -561,5 +574,332 @@ describe('a highlight that was deleted', () => {
     await syncOnce(disk.folder, two.store);
     await syncOnce(disk.folder, one.store);
     expect(disk.writes).toBe(settled);
+  });
+});
+
+/**
+ * The same space on two machines that has not been touched at the same moment
+ * on both, which is nearly every space. The merge looked only at whether it
+ * had gained a reply or a highlight, so it left both times as they were, and
+ * the file was compared by those times.
+ */
+describe('a space kept on two machines of your own', () => {
+  const marks = [mark('a', 'Words'), mark('b', 'More words')];
+  const base = (): Space => ({
+    ...createSpace('Upgrade', 'Can we do it without downtime?', 100),
+    id: 'sp',
+    origin: 'sp',
+    markIds: ['a'],
+  });
+
+  async function rounds(disk: ReturnType<typeof folder>, ...sides: ReturnType<typeof side>[]) {
+    for (let round = 0; round < 3; round += 1) {
+      for (const each of sides) await syncOnce(disk.folder, each.store);
+    }
+  }
+
+  it('is not written back and forth for ever', async () => {
+    const disk = folder();
+    const one = side(marks, [{ ...base(), updatedAt: 200 }]);
+    const two = side(marks, [{ ...base(), updatedAt: 210 }]);
+    await rounds(disk, one, two);
+    const settled = disk.writes;
+    await rounds(disk, one, two);
+    expect(disk.writes).toBe(settled);
+  });
+
+  it('settles though the copies have names of their own on each machine', async () => {
+    // A space that was handed over has a local id and the same origin.
+    const disk = folder();
+    const one = side(marks, [base()]);
+    const two = side(marks, [{ ...base(), id: 'mine-here' }]);
+    await rounds(disk, one, two);
+    const settled = disk.writes;
+    await rounds(disk, one, two);
+    expect(disk.writes).toBe(settled);
+    expect(two.held.spaces.map((space) => space.id)).toEqual(['mine-here']);
+  });
+
+  it('settles when a highlight it names is gone from the library', async () => {
+    const disk = folder();
+    const one = side(marks, [{ ...base(), markIds: ['a', 'deleted-long-ago'] }]);
+    const two = side(marks, [base()]);
+    await rounds(disk, one, two);
+    const settled = disk.writes;
+    await rounds(disk, one, two);
+    expect(disk.writes).toBe(settled);
+  });
+
+  it('carries a note, a question, a name, labels, reading and place across', async () => {
+    const disk = folder();
+    const one = side(marks, [base()]);
+    const two = side(marks, [base()]);
+    await rounds(disk, one, two);
+
+    let written = setNote(one.held.spaces[0]!, 'Yes, with a rehearsal.', 300);
+    written = rename(written, 'Postgres 17', 'Safe at night?', 310);
+    written = labelSpace(written, 'work', 320);
+    written = addLink(written, 'https://example.org/a', 'To read', 330);
+    written = { ...written, position: 2, edited: { ...written.edited, position: 340 }, updatedAt: 340 };
+    await one.store.saveSpace(written);
+    await rounds(disk, one, two);
+
+    expect(two.held.spaces[0]).toMatchObject({
+      name: 'Postgres 17',
+      question: 'Safe at night?',
+      note: 'Yes, with a rehearsal.',
+      labels: ['work'],
+      links: [{ url: 'https://example.org/a', title: 'To read', addedAt: 330 }],
+      position: 2,
+      markIds: ['a'],
+    });
+  });
+
+  it('carries a note that was emptied', async () => {
+    const disk = folder();
+    const noted = setNote(base(), 'Wrong, as it turned out.', 200);
+    const one = side(marks, [noted]);
+    const two = side(marks, [noted]);
+    await rounds(disk, one, two);
+    await one.store.saveSpace(setNote(one.held.spaces[0]!, '', 300));
+    await rounds(disk, one, two);
+    expect(two.held.spaces[0]?.note ?? '').toBe('');
+  });
+
+  it('keeps a note written here when the other machine only filed a highlight later', async () => {
+    const disk = folder();
+    const one = side(marks, [base()]);
+    const two = side(marks, [base()]);
+    await one.store.saveSpace(setNote(base(), 'An evening of thinking', 300));
+    await two.store.saveSpace(addMark(base(), 'b', null, 400));
+    await rounds(disk, one, two);
+    for (const each of [one, two]) {
+      expect(each.held.spaces[0]?.note).toBe('An evening of thinking');
+      expect(each.held.spaces[0]?.markIds.sort()).toEqual(['a', 'b']);
+    }
+  });
+
+  it('never takes a note away because an older Kona left it out', async () => {
+    // Every version up to 1.7 dropped these four on the way in, and handed
+    // the space back without them and with a later time on it.
+    const disk = folder();
+    const one = side(marks, [{ ...base(), note: 'Kept', labels: ['work'], position: 1 }]);
+    const two = side(marks, [{ ...base(), updatedAt: 900 }]);
+    await rounds(disk, one, two);
+    expect(one.held.spaces[0]).toMatchObject({ note: 'Kept', labels: ['work'], position: 1 });
+    expect(two.held.spaces[0]).toMatchObject({ note: 'Kept', labels: ['work'], position: 1 });
+  });
+
+  it('leaves a highlight out of a space it was taken out of', async () => {
+    const disk = folder();
+    const both = { ...base(), markIds: ['a', 'b'] };
+    const one = side(marks, [both]);
+    const two = side(marks, [both]);
+    await rounds(disk, one, two);
+    await one.store.saveSpace(takeOut(one.held.spaces[0]!, 'b', Date.now()));
+    await rounds(disk, one, two);
+    expect(one.held.spaces[0]?.markIds).toEqual(['a']);
+    expect(two.held.spaces[0]?.markIds).toEqual(['a']);
+    // Out of the space and nowhere else.
+    expect(two.held.marks.map((each) => each.id)).toEqual(['a', 'b']);
+  });
+
+  it('has it again when it is put back', async () => {
+    const disk = folder();
+    const one = side(marks, [{ ...base(), markIds: ['a', 'b'] }]);
+    const two = side(marks, [{ ...base(), markIds: ['a', 'b'] }]);
+    const now = Date.now();
+    await one.store.saveSpace(takeOut(one.held.spaces[0]!, 'b', now - 50));
+    await rounds(disk, one, two);
+    await two.store.saveSpace(addMark(two.held.spaces[0]!, 'b', null, now));
+    await rounds(disk, one, two);
+    expect(one.held.spaces[0]?.markIds).toEqual(['a', 'b']);
+  });
+
+  it('never takes one out that an older Kona put back without saying when', async () => {
+    const disk = folder();
+    const now = Date.now();
+    const out = takeOut({ ...base(), markIds: ['a', 'b'] }, 'b', now - 50);
+    const one = side(marks, [{ ...out, markIds: ['a', 'b'], updatedAt: now }]);
+    const two = side(marks, [out]);
+    await rounds(disk, one, two);
+    expect(one.held.spaces[0]?.markIds.sort()).toEqual(['a', 'b']);
+    expect(two.held.spaces[0]?.markIds.sort()).toEqual(['a', 'b']);
+  });
+
+  it('does not hand back a space you deleted, and leaves the other machine its own', async () => {
+    const disk = folder();
+    const one = side(marks, [base()]);
+    const two = side(marks, [base()]);
+    await rounds(disk, one, two);
+    one.held.spaces = [];
+    one.held.gone = [{ id: graveOf(base()), at: Date.now() }];
+    await rounds(disk, one, two);
+    expect(one.held.spaces).toEqual([]);
+    expect(two.held.spaces).toHaveLength(1);
+    const settled = disk.writes;
+    await rounds(disk, one, two);
+    expect(disk.writes).toBe(settled);
+  });
+
+  it('moves both when the list is put in order by hand', async () => {
+    const disk = folder();
+    const other = { ...base(), id: 's2', origin: 's2', name: 'Second' };
+    const one = side(marks, [{ ...base(), position: 0 }, { ...other, position: 1 }]);
+    const two = side(marks, [{ ...base(), position: 0 }, { ...other, position: 1 }]);
+    await rounds(disk, one, two);
+    for (const each of moveSpace(one.held.spaces, 's2', -1, 500)) await one.store.saveSpace(each);
+    await rounds(disk, one, two);
+    const places = Object.fromEntries(two.held.spaces.map((each) => [each.id, each.position]));
+    expect(places).toEqual({ sp: 1, s2: 0 });
+  });
+});
+
+describe('a deletion that was taken back', () => {
+  it('stays taken back, however often either side looks', async () => {
+    const disk = folder();
+    const one = side([mark('a', 'Words', WHILE_AGO)]);
+    const two = side([mark('a', 'Words', WHILE_AGO)]);
+    await syncOnce(disk.folder, one.store);
+    await syncOnce(disk.folder, two.store);
+    one.forget('a', EARLIER);
+    await syncOnce(disk.folder, one.store);
+    await syncOnce(disk.folder, two.store);
+
+    // What `restoreMark` does in both stores: the record goes, and the copy
+    // that comes back says it is newer than the deletion the folder holds.
+    one.held.gone = [];
+    one.held.marks = [mark('a', 'Words', JUST_NOW)];
+    for (let round = 0; round < 3; round += 1) {
+      await syncOnce(disk.folder, one.store);
+      await syncOnce(disk.folder, two.store);
+    }
+    expect(one.held.marks.map((each) => each.id)).toEqual(['a']);
+    expect(two.held.marks.map((each) => each.id)).toEqual(['a']);
+    const settled = disk.writes;
+    await syncOnce(disk.folder, one.store);
+    await syncOnce(disk.folder, two.store);
+    expect(disk.writes).toBe(settled);
+  });
+
+  it('can be deleted again afterwards, and stay deleted', async () => {
+    const disk = folder();
+    const one = side([mark('a', 'Words', WHILE_AGO)]);
+    const two = side([mark('a', 'Words', WHILE_AGO)]);
+    two.forget('a', WHILE_AGO + 10);
+    await syncOnce(disk.folder, two.store);
+    one.held.marks = [mark('a', 'Words', EARLIER)];
+    await syncOnce(disk.folder, one.store);
+    await syncOnce(disk.folder, two.store);
+    one.forget('a', JUST_NOW);
+    for (let round = 0; round < 3; round += 1) {
+      await syncOnce(disk.folder, one.store);
+      await syncOnce(disk.folder, two.store);
+    }
+    expect(one.held.marks).toEqual([]);
+    expect(two.held.marks).toEqual([]);
+  });
+
+  it('says that something changed when all it did was take one away', async () => {
+    const disk = folder();
+    const one = side([mark('a', 'Words', WHILE_AGO)]);
+    const two = side([mark('a', 'Words', WHILE_AGO)]);
+    one.forget('a', EARLIER);
+    await syncOnce(disk.folder, one.store);
+    expect(changedHere(await syncOnce(disk.folder, two.store))).toBe(true);
+  });
+});
+
+describe('a file that cannot be read', () => {
+  it.each(['', '   ', '{"app":"kona","marks":[{"id"'])('is left alone: %j', async (text) => {
+    // A drive that is still downloading hands over an empty file, or half of
+    // one. Neither is a folder with nothing in it yet.
+    const disk = folder(text);
+    const one = side([mark('a', 'Words')]);
+    await expect(syncOnce(disk.folder, one.store)).rejects.toThrow();
+    expect(disk.writes).toBe(0);
+    expect(disk.contents).toBe(text);
+  });
+});
+
+describe('what the file holds, said out loud', () => {
+  it('counts what was left in the folder', async () => {
+    const disk = folder();
+    const one = side([mark('a', 'Words'), mark('b', 'More')], [
+      { ...createSpace('Upgrade'), markIds: ['a'] },
+    ]);
+    const first = await syncOnce(disk.folder, one.store);
+    expect(first.holds).toEqual({ marks: 2, spaces: 1 });
+    const again = await syncOnce(disk.folder, one.store);
+    expect(again.wrote).toBe(false);
+    expect(again.holds).toEqual({ marks: 2, spaces: 1 });
+  });
+});
+
+describe('a folder that carries only some spaces', () => {
+  const work = { ...createSpace('Work'), id: 'w', origin: 'w', markIds: ['w1'] };
+  const home = { ...createSpace('Home'), id: 'h', origin: 'h', markIds: ['h1'] };
+  const library = () =>
+    side([mark('w1', 'Work words'), mark('h1', 'Home words'), mark('x1', 'In no space')], [work, home]);
+
+  it('settles beside a machine that puts everything in', async () => {
+    const disk = folder();
+    const all = side([mark('y1', 'Theirs, in no space')]);
+    const some = library();
+    const scope: Scope = { kind: 'spaces', origins: ['w'] };
+    for (let round = 0; round < 3; round += 1) {
+      await syncOnce(disk.folder, all.store);
+      await syncOnce(disk.folder, some.store, scope);
+    }
+    const settled = disk.writes;
+    await syncOnce(disk.folder, all.store);
+    await syncOnce(disk.folder, some.store, scope);
+    expect(disk.writes).toBe(settled);
+    expect(disk.contents).toContain('Theirs, in no space');
+    expect(disk.contents).not.toContain('Home words');
+  });
+
+  it('says nothing about what was deleted outside them', async () => {
+    const disk = folder();
+    const some = library();
+    some.forget('h1', JUST_NOW);
+    await syncOnce(disk.folder, some.store, { kind: 'spaces', origins: ['w'] });
+    expect(disk.contents).not.toContain('h1');
+  });
+
+  it('still passes on a deletion of something the folder holds', async () => {
+    const disk = folder();
+    const scope: Scope = { kind: 'spaces', origins: ['w'] };
+    const some = library();
+    const other = side();
+    await syncOnce(disk.folder, some.store, scope);
+    await syncOnce(disk.folder, other.store, scope);
+    expect(other.held.marks.map((each) => each.id)).toEqual(['w1']);
+    some.forget('w1', JUST_NOW);
+    await syncOnce(disk.folder, some.store, scope);
+    await syncOnce(disk.folder, other.store, scope);
+    expect(other.held.marks).toEqual([]);
+  });
+
+  it('takes out what is no longer ticked, and leaves what somebody else put in', async () => {
+    const disk = folder();
+    const other = side([mark('t1', 'Their words')], [
+      { ...createSpace('Theirs'), id: 't', origin: 't', markIds: ['t1'] },
+    ]);
+    await syncOnce(disk.folder, other.store, { kind: 'spaces', origins: ['t'] });
+    const mine = library();
+    await syncOnce(disk.folder, mine.store);
+    expect(disk.contents).toContain('In no space');
+
+    // Everything, and then only the work: the rest of it has to come out of
+    // the file, or the screen would be describing a file that is not there.
+    const narrowed: Scope = { kind: 'spaces', origins: ['w'], leaving: ['h'] };
+    await syncOnce(disk.folder, mine.store, narrowed);
+    expect(disk.contents).toContain('Work words');
+    expect(disk.contents).not.toContain('Home words');
+    expect(disk.contents).not.toContain('In no space');
+    expect(disk.contents).toContain('Their words');
+    // Out of the folder and not out of the library.
+    expect(mine.held.marks.map((each) => each.id).sort()).toEqual(['h1', 't1', 'w1', 'x1']);
   });
 });

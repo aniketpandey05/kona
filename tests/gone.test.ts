@@ -44,12 +44,19 @@ describe('two sides comparing what they have deleted', () => {
     expect(merged.map((one) => one.id).sort()).toEqual(['a', 'b']);
   });
 
-  it('keeps the earliest time for something they both deleted', () => {
-    // Earliest, because the question a tombstone answers is whether this was
-    // deleted before that copy of the highlight was written. Taking the later
-    // time would leave a window for a stale copy to come back through.
+  it('keeps the latest time for something deleted more than once', () => {
+    // It kept the earliest, which was right for as long as a deletion could
+    // not be taken back. Now it can: deleted, undone, then deleted again, and
+    // the earliest time would lose to the copy Undo wrote in between, so the
+    // second deletion would never hold.
     const merged = mergeGone([{ id: 'a', at: NOW - 100 }], [{ id: 'a', at: NOW - 900 }], NOW);
-    expect(merged).toEqual([{ id: 'a', at: NOW - 900 }]);
+    expect(merged).toEqual([{ id: 'a', at: NOW - 100 }]);
+  });
+
+  it('answers the same whichever side asks', () => {
+    const mine = [{ id: 'a', at: NOW - 100 }, { id: 'b', at: NOW - 5 }];
+    const theirs = [{ id: 'a', at: NOW - 900 }];
+    expect(mergeGone(mine, theirs, NOW)).toEqual(mergeGone(theirs, mine, NOW));
   });
 
   it('forgets on the way, so the list cannot grow without end', () => {

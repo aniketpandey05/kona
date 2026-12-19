@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { FREE_SPACE_LIMIT, roomForSpace } from '../../src/core/archive';
 import { titleFor } from '../../src/core/capture';
 import { linkToMark } from '../../src/core/link';
@@ -14,6 +14,7 @@ import {
   removeMark as takeOutOfSpace,
   rename,
   samePage,
+  setNote,
   unlabelSpace,
   type Space,
 } from '../../src/core/spaces';
@@ -49,13 +50,32 @@ interface Props {
 
 export function SpacesView({ source, spaces, marks, onChanged, openId, onOpen }: Props) {
   const open = spaces.find((each) => each.id === openId) ?? null;
+
+  /**
+   * One edit to a space, made to the copy that is stored now.
+   *
+   * A space is saved whole, and the one on the screen was read a while ago:
+   * before a highlight was filed into it from an article in the next window,
+   * or a folder brought in a colleague's. Saving that one back with a label on
+   * it took those out again without a word. So what is kept here is the change
+   * and never the copy. One that has since been deleted stays deleted.
+   */
+  const edit = async (id: string, change: (space: Space) => Space) => {
+    const now = (await source.spaces()).find((each) => each.id === id);
+    const next = now && change(now);
+    if (next && next !== now) await source.saveSpace(next);
+    onChanged();
+  };
+
   return open ? (
     <OneSpace
+      // A note half written belongs to the space it was being written in.
+      key={open.id}
       space={open}
       marks={marks}
       onBack={() => onOpen(null)}
-      onChanged={onChanged}
-      save={source.saveSpace}
+      edit={(change) => edit(open.id, change)}
+      goTo={source.open}
     />
   ) : (
     <AllSpaces spaces={spaces} onOpen={onOpen} onChanged={onChanged} source={source} />
@@ -80,7 +100,7 @@ function AllSpaces({
   const [goingToDelete, setGoingToDelete] = useState<string | null>(null);
 
   const move = async (id: string, by: -1 | 1) => {
-    for (const space of moveSpace(spaces, id, by)) await source.saveSpace(space);
+    for (const space of moveSpace(await source.spaces(), id, by)) await source.saveSpace(space);
     onChanged();
   };
 
@@ -245,16 +265,28 @@ function OneSpace({
   space,
   marks,
   onBack,
-  onChanged,
-  save,
+  edit,
+  goTo,
 }: {
   space: Space;
   marks: Mark[];
   onBack: () => void;
-  onChanged: () => void;
-  save: (space: Space) => Promise<void>;
+  edit: (change: (space: Space) => Space) => Promise<void>;
+  goTo: LibrarySource['open'];
 }) {
-  const [note, setNote] = useState(space.note ?? '');
+  /**
+   * The note as it is being written, or null when nobody is writing it.
+   *
+   * Apart from the stored one because the list refreshes underneath, each time
+   * anything anywhere is marked. Words being typed have to survive that, and a
+   * note changed somewhere else has to turn up here when they are not.
+   */
+  const [draft, setDraft] = useState<string | null>(null);
+  const writing = useRef(false);
+  const before = useRef('');
+  useEffect(() => {
+    if (!writing.current) setDraft(null);
+  }, [space.note]);
   const [link, setLink] = useState('');
   const [label, setLabel] = useState('');
 
@@ -278,15 +310,22 @@ function OneSpace({
     [space.links, held],
   );
 
-  const takeOut = async (id: string) => {
-    await save(takeOutOfSpace(space, id));
-    onChanged();
+  const write = (text: string) => {
+    if (draft === null) before.current = space.note ?? '';
+    setDraft(text);
   };
 
   const saveNote = async () => {
-    if ((space.note ?? '') === note) return;
-    await save({ ...space, note: note || undefined, updatedAt: Date.now() });
-    onChanged();
+    writing.current = false;
+    if (draft === null) return;
+    // Typed and put back as it was, which is not a change to write over one
+    // that may have arrived in the meantime.
+    if (draft === before.current) {
+      setDraft(null);
+      return;
+    }
+    before.current = draft;
+    await edit((current) => setNote(current, draft));
   };
 
   const keepLink = async () => {
@@ -294,9 +333,8 @@ function OneSpace({
     if (!url) return;
     // A bare host typed without a scheme is still a page somebody meant.
     const full = /^https?:\/\//i.test(url) ? url : `https://${url}`;
-    await save(addLink(space, full));
+    await edit((current) => addLink(current, full));
     setLink('');
-    onChanged();
   };
 
   return (
@@ -320,7 +358,7 @@ function OneSpace({
             <button
               type="button"
               aria-label={`Take the label ${each} off this space`}
-              onClick={() => void save(unlabelSpace(space, each)).then(onChanged)}
+              onClick={() => void edit((current) => unlabelSpace(current, each))}
             >
               ×
             </button>
@@ -335,10 +373,7 @@ function OneSpace({
           onInput={(event) => setLabel(event.currentTarget.value)}
           onKeyDown={(event) => {
             if (event.key !== 'Enter' || !label.trim()) return;
-            void save(labelSpace(space, label)).then(() => {
-              setLabel('');
-              onChanged();
-            });
+            void edit((current) => labelSpace(current, label)).then(() => setLabel(''));
           }}
         />
       </div>
@@ -350,9 +385,10 @@ function OneSpace({
         <span>Anything else worth saying about this space</span>
         <textarea
           rows={2}
-          value={note}
+          value={draft ?? space.note ?? ''}
           placeholder="Optional"
-          onInput={(event) => setNote(event.currentTarget.value)}
+          onFocus={() => (writing.current = true)}
+          onInput={(event) => write(event.currentTarget.value)}
           onBlur={() => void saveNote()}
         />
       </label>
@@ -372,6 +408,7 @@ function OneSpace({
                   text={mark.label || mark.snapshot}
                   note={mark.note}
                   href={linkToMark(mark)}
+                  onOpen={goTo && (() => goTo(mark))}
                 />
                 <p class="lib-row-where">
                   <span class="lib-row-src">
@@ -382,7 +419,11 @@ function OneSpace({
                       reach: out of this space, still in the library, still in
                       every other space (20). */}
                   <span class="lib-row-acts">
-                    <button type="button" class="lib-row-do" onClick={() => void takeOut(mark.id)}>
+                    <button
+                      type="button"
+                      class="lib-row-do"
+                      onClick={() => void edit((current) => takeOutOfSpace(current, mark.id))}
+                    >
                       Remove from this space
                     </button>
                   </span>
@@ -433,7 +474,7 @@ function OneSpace({
                 <button
                   type="button"
                   class="lib-row-do"
-                  onClick={() => void save(removeLink(space, each.url)).then(onChanged)}
+                  onClick={() => void edit((current) => removeLink(current, each.url))}
                 >
                   Remove
                 </button>

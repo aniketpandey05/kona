@@ -3,7 +3,8 @@ import { KonaMark } from '../../src/ui/KonaMark';
 import { Passage } from '../../src/design/Passage';
 import type { Mark } from '../../src/core/types';
 import { planShare, readShare, type SharedPayload } from './share';
-import { loadAll, save } from './storage';
+import { holdOn } from './install';
+import { openLibrary } from './source';
 
 /**
  * Something shared into Kona, arriving.
@@ -28,10 +29,18 @@ import { loadAll, save } from './storage';
 export function Shared({ payload }: { payload: SharedPayload }) {
   const [kept, setKept] = useState<Mark | null>(null);
   const [said, setSaid] = useState('Keeping it…');
+  const [lost, setLost] = useState(false);
 
   useEffect(() => {
     void (async () => {
-      const plan = planShare(payload, await loadAll());
+      // Into the same library it opens onto. An installed Kona can be shared
+      // into on a computer as well, where the extension is holding it.
+      const source = await openLibrary();
+      const save = async (mark: Mark) => {
+        await source.save(mark);
+        if (source.kind === 'device') void holdOn();
+      };
+      const plan = planShare(payload, await source.marks());
       if (plan.kind === 'nothing') {
         setSaid('There was nothing in that to keep.');
         return;
@@ -52,7 +61,10 @@ export function Shared({ payload }: { payload: SharedPayload }) {
         setKept(plan.mark);
         setSaid('Kept.');
       }
-    })();
+    })().catch(() => {
+      setSaid('That could not be kept. Here it is, to copy.');
+      setLost(true);
+    });
   }, []);
 
   return (
@@ -77,6 +89,11 @@ export function Shared({ payload }: { payload: SharedPayload }) {
                 {kept.url && <p class="lib-row-where">{hostOf(kept.url)}</p>}
               </div>
             </div>
+          )}
+
+          {/* It is out of the address by now, so this is the only place it is. */}
+          {lost && (
+            <p class="lib-none">{[payload.text, payload.url].filter(Boolean).join(' ')}</p>
           )}
 
           <p class="set-row">

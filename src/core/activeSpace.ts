@@ -1,6 +1,6 @@
 import { storage } from '#imports';
 import { addMark, removeMark, type Space } from './spaces';
-import { loadSpaces, saveSpace } from './store';
+import { changeSpace, loadSpaces } from './store';
 import type { Person } from './people';
 
 /**
@@ -61,14 +61,15 @@ export async function loadActiveSpace(): Promise<Space | null> {
  *
  * Returns the space it went to, so whatever called this can say so, which is
  * 2e's requirement, and the only reason this returns anything.
+ *
+ * Made to the copy that is stored when its turn comes, not to the one read
+ * here: two highlights kept at once both read the same space, and saving it
+ * whole let the second take the first back out.
  */
 export async function fileIntoActiveSpace(markId: string, me: Person | null = null): Promise<Space | null> {
   const space = await loadActiveSpace();
   if (!space) return null;
-  const next = addMark(space, markId, me);
-  if (next === space) return space;
-  await saveSpace(next);
-  return next;
+  return changeSpace(space.id, (now) => addMark(now, markId, me));
 }
 
 /**
@@ -83,8 +84,5 @@ export async function fileIntoActiveSpace(markId: string, me: Person | null = nu
 export async function keepOutOfActiveSpace(markId: string): Promise<Space | null> {
   const space = await loadActiveSpace();
   if (!space) return null;
-  const next = removeMark(space, markId);
-  if (next === space) return space;
-  await saveSpace(next);
-  return next;
+  return changeSpace(space.id, (now) => removeMark(now, markId));
 }

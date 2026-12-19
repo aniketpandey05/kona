@@ -50,17 +50,13 @@ export function Pricing({
                 ) : tier.action === 'upgrade' ? (
                   stripeUrl ? (
                     <a class="primary" href={stripeUrl}>
-                      Upgrade, {seats} seats, ${seats * 14}/mo
+                      Try upgrading, {seats} seats
                     </a>
                   ) : (
                     <button type="button" class="primary" onClick={onCheckout}>
-                      Upgrade, {seats} seats, ${seats * 14}/mo
+                      Try upgrading, {seats} seats
                     </button>
                   )
-                ) : tier.action === 'contact' ? (
-                  <a class="action" href="mailto:sales@kona.example?subject=Kona%20Enterprise">
-                    Talk to us
-                  </a>
                 ) : (
                   <span class="subtle">Not in this demo</span>
                 )}

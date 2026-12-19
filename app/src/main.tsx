@@ -25,23 +25,35 @@ import './library.css';
  */
 function Kona() {
   const [route, setRoute] = useState(location.hash);
-  useEffect(() => {
-    const read = () => setRoute(location.hash);
-    addEventListener('hashchange', read);
-    return () => removeEventListener('hashchange', read);
-  }, []);
-
   // Share › Kona, from an Android share sheet (1h). No fragment at all, so it
   // has to be recognised by what it carries rather than where it points,
   // which is exactly how it went unnoticed when the library took the default
   // route and this was landing there, capturing nothing.
-  const shared = sharedNow();
+  const [shared, setShared] = useState(arrived);
+  useEffect(() => {
+    const read = () => {
+      setRoute(location.hash);
+      // Going anywhere is leaving it.
+      setShared(null);
+    };
+    addEventListener('hashchange', read);
+    return () => removeEventListener('hashchange', read);
+  }, []);
+
   if (shared) return <Shared payload={shared} />;
 
   // Everything else is the library, which is the place (3f): Highlights,
   // Archived, Spaces and Settings are all views of it.
   return <Library route={route} />;
 }
+
+/**
+ * Read once, and then taken out of the address. It is somebody's words, and an
+ * address is copied, put in the history, and sent as the referrer of whatever
+ * the page loads next. It also kept the same passage again on every reload.
+ */
+const arrived = sharedNow();
+if (arrived) history.replaceState(null, '', location.pathname);
 
 render(<Kona />, document.getElementById('app')!);
 

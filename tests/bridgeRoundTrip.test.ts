@@ -1,11 +1,16 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import {
   extensionPresent,
+  importIntoExtension,
+  loadExtensionGone,
   loadExtensionMarks,
   loadExtensionPens,
+  meetExtension,
+  openInExtension,
   removeExtensionMark,
   saveExtensionMark,
   saveExtensionPens,
+  UPDATE_KONA,
   watchExtension,
 } from '../app/src/bridge';
 import { BRIDGE, fromThisPage, isEnvelope, type BridgeReply } from '../src/core/bridge';
@@ -75,7 +80,8 @@ function fakeExtension(marks: Mark[] = [], pens: PenId[] = ['yellow', 'green', '
         reply = { kind: 'ok' };
         break;
       default:
-        reply = { kind: 'error', message: 'no' };
+        // What 1.7 says to a question it has never been asked.
+        reply = { kind: 'error', message: `Unknown request: ${request.kind}` };
     }
     window.postMessage({ source: BRIDGE, id, reply }, location.origin);
   };
@@ -169,5 +175,40 @@ describe('the bridge, end to end', () => {
       location.origin,
     );
     expect(await loadExtensionMarks()).toEqual([]);
+  });
+});
+
+describe('an extension from before the page', () => {
+  it('says nothing about what it can do, which is taken to be nothing', async () => {
+    ({ stop } = fakeExtension());
+    expect((await meetExtension())?.can.size).toBe(0);
+  });
+
+  it('is told apart from a thing that went wrong', async () => {
+    // The page deploys the day it lands and the extension waits on a review,
+    // so this is most people for a week, and it has to say what to do.
+    ({ stop } = fakeExtension());
+    await expect(loadExtensionGone()).rejects.toThrow(UPDATE_KONA);
+    await expect(openInExtension(mark('m1'))).rejects.toThrow(UPDATE_KONA);
+    await expect(importIntoExtension({ marks: [], spaces: [], pens: [] })).rejects.toThrow(UPDATE_KONA);
+  });
+});
+
+describe('meeting the extension', () => {
+  it('waits longer where it has answered before', async () => {
+    // A browser that has only just started can take longer than the first
+    // wait, and the page opening its own empty store is the cost of giving up.
+    ({ stop } = fakeExtension());
+    await meetExtension();
+    stop?.();
+    const asking = meetExtension();
+    await new Promise((done) => setTimeout(done, 500));
+    // Still asking half a second on, rather than having settled for nothing.
+    expect(await Promise.race([asking, Promise.resolve('still asking')])).toBe('still asking');
+    expect(await asking).toBeNull();
+    // And only once: it may have been taken out, and then the wait is for ever.
+    const from = performance.now();
+    expect(await meetExtension()).toBeNull();
+    expect(performance.now() - from).toBeLessThan(1000);
   });
 });

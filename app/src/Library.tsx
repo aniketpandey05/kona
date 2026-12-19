@@ -15,6 +15,7 @@ import {
 import { ago } from '../../src/core/ago';
 import { linkToMark } from '../../src/core/link';
 import { CAN_BUY, NOT_YET } from '../../src/core/plans';
+import { REPORT_URL } from '../../src/core/report';
 import { searchLibrary } from '../../src/core/search';
 import { countTags, sameTag } from '../../src/core/tags';
 import { siteLabel } from '../../src/core/sites';
@@ -23,12 +24,12 @@ import type { Theme } from '../../src/core/theme';
 import type { Mark, PenId } from '../../src/core/types';
 import { browserFolders } from '../../src/core/folder';
 import { useFolderSync } from '../../src/ui/useFolderSync';
-import { createBackup } from '../../src/core/backup';
-import { syncStore } from './storage';
 import { openLibrary, type LibrarySource } from './source';
+import { backedUp, lastBackup } from './storage';
 import type { FolderSource } from '../../src/core/folder';
 import { About } from './About';
 import { bridgeVersion } from './bridge';
+import { holdOn } from './install';
 import { applyTheme, loadTheme, saveTheme, watchSystemTheme } from './theme';
 import { Pens } from './Pens';
 import { usePictures } from './usePictures';
@@ -142,14 +143,33 @@ export function Library({
    * is the worst version of being wrong because nothing looks broken.
    */
   const reading = useRef(0);
+  /** The store would not open, which is not the same as nothing in it. */
+  const [unread, setUnread] = useState(false);
 
   useEffect(() => {
     let stop: (() => void) | undefined;
     void (async () => {
       const opened = given ?? (await openLibrary());
       setSource(opened);
-      await readAll(opened);
-      stop = opened.watch(() => void readAll(opened));
+      // Said, rather than left on *Reading your library…* for ever.
+      await readAll(opened).catch(() => setUnread(true));
+      // One read at a time, and one more after it if anything was said in the
+      // meantime. A backup of five hundred pages says so for as long as it
+      // takes to write them, and a read of everything begun for each would
+      // leave them all waiting behind one another.
+      let busy = false;
+      let again = false;
+      const hear = async () => {
+        again = true;
+        if (busy) return;
+        busy = true;
+        while (again) {
+          again = false;
+          await readAll(opened).catch(() => undefined);
+        }
+        busy = false;
+      };
+      stop = opened.watch(() => void hear());
     })();
     return () => stop?.();
   }, [given]);
@@ -162,17 +182,45 @@ export function Library({
    * here because the account row has to be able to say that a sync stopped
    * (23) whichever screen you are on, and Settings is handed the same controls
    * rather than making a second set.
+   *
+   * It is given whichever library is being read, through the same source as
+   * everything else, and none at all where the extension is too old to be
+   * synced. Giving it this page's own store there is how a folder came to say
+   * *last run 12:04* over a file with nothing in it.
    */
-  const sync = useFolderSync(folders ?? browserFolders, syncStore);
-  const trouble =
-    sync.state.kind === 'on' && sync.state.trouble
-      ? sync.state.trouble
-      : sync.state.kind === 'needs-permission'
-        ? `${sync.state.name} needs permission again`
-        : null;
+  const sync = useFolderSync(folders ?? browserFolders, source?.sync ?? null);
+  const outdated = source?.kind === 'extension' && !source.sync;
+  const folder = 'name' in sync.state ? sync.state.name : null;
+  const trouble = !folder
+    ? null
+    : outdated
+      ? `${folder} is not being kept in step. Update the Kona extension.`
+      : sync.state.kind === 'needs-choice'
+        ? `Say what ${folder} may carry. Nothing is written to it until you do.`
+        : sync.state.kind === 'needs-permission'
+          ? `${folder} needs permission again`
+          : sync.state.kind === 'on'
+            ? sync.state.trouble
+            : null;
 
+  // The desktop tray's "sync now", which can be pressed on any screen. Given
+  // once, and reads whichever pass is the current one when it is pressed.
+  const passNow = useRef(sync.now);
+  passNow.current = sync.now;
   useEffect(() => {
-  }, [route]);
+    syncOnDemand?.(() => void passNow.current());
+  }, [syncOnDemand]);
+
+  const [backup, setBackup] = useState(() => lastBackup());
+  /** How many times pictures have arrived from a backup (usePictures). */
+  const [arrivals, setArrivals] = useState(0);
+
+  // Only the page's own store is the browser's to clear, and only once there
+  // is something in it.
+  const worthHolding = source?.kind === 'device' && (marks?.length ?? 0) > 0;
+  useEffect(() => {
+    if (worthHolding) void holdOn();
+  }, [worthHolding]);
 
   // Which extension is on this machine, for About. Null where there is none,
   // which is the ordinary case for anybody who has only opened the library.
@@ -272,7 +320,7 @@ export function Library({
    * the list empty, the filters stay, or there is no way to undo the thing
    * that hid everything.
    */
-  const pictures = usePictures(shown, source);
+  const pictures = usePictures(shown, source, arrivals);
   const rows = goneForNow ? shown.filter((mark) => mark.id !== goneForNow.id) : shown;
 
   const toggleColour = (pen: PenId) =>
@@ -473,7 +521,8 @@ export function Library({
               href={`#/spaces/${space.id}`}
             >
               <span class="lib-nav-dot" aria-hidden="true" />
-              {space.name} <span class="lib-nav-count">{space.markIds.length}</span>
+              <span class="lib-nav-name">{space.name}</span>{' '}
+              <span class="lib-nav-count">{space.markIds.length}</span>
             </a>
           ))}
 
@@ -495,7 +544,8 @@ export function Library({
                 if (!inList) location.hash = '#/';
               }}
             >
-              {each} <span class="lib-nav-count">{count}</span>
+              <span class="lib-nav-name">{each}</span>{' '}
+              <span class="lib-nav-count">{count}</span>
             </button>
           ))}
 
@@ -536,6 +586,14 @@ export function Library({
             >
               What&rsquo;s new
             </a>
+            {/* The popup says the same. Kona sends nothing by itself, so this
+                is the only way anybody finds out. */}
+            <p class="lib-nav-report">
+              Something not working?{' '}
+              <a href={REPORT_URL} target="_blank" rel="noopener noreferrer">
+                Tell us
+              </a>
+            </p>
           </div>
         </nav>
 
@@ -548,12 +606,16 @@ export function Library({
             <Settings
               marks={marks ?? []}
               spaces={spaces}
-              onChanged={() => void reread()}
+              source={source}
+              onChanged={reread}
+              onPictures={() => setArrivals((count) => count + 1)}
+              onBackedUp={() => {
+                backedUp();
+                setBackup(lastBackup());
+              }}
               sync={sync}
-              syncOnDemand={syncOnDemand}
               theme={theme}
               onTheme={setTheme}
-              extension={source?.kind === 'extension'}
             />
           ) : inSpaces && source ? (
             <SpacesView
@@ -724,14 +786,22 @@ export function Library({
               )}
 
               {marks === null ? (
-                <p class="lib-none">Reading your library…</p>
+                <p class="lib-none">
+                  {unread
+                    ? 'Your library could not be read. Nothing in it has been changed. Reload this page to try again.'
+                    : 'Reading your library…'}
+                </p>
               ) : rows.length === 0 ? (
                 <p class="lib-none">
                   {filtered
                     ? 'Nothing matches that.'
                     : view === 'archived'
                       ? 'Nothing put away. Archiving takes a highlight out of this list and leaves it everywhere else.'
-                      : 'Nothing kept yet. Highlight something and it lands here.'}
+                      : source?.kind === 'device'
+                        ? // Somebody on a phone, or in a second browser, who
+                          // has plenty and is looking at none of it.
+                          'Nothing kept here yet. Highlights made with the Kona extension are in the browser where it is installed, and Settings has the ways to bring them over.'
+                        : 'Nothing kept yet. Highlight something and it lands here.'}
                 </p>
               ) : (
                 <ul class="lib-list">
@@ -764,6 +834,7 @@ export function Library({
                           text={mark.label || mark.snapshot}
                           note={mark.note}
                           href={linkToMark(mark)}
+                          onOpen={source?.open && (() => source.open!(mark))}
                           isPicture={!!mark.image}
                           picture={pictures.get(mark.id)}
                         />
@@ -823,6 +894,25 @@ export function Library({
                     </li>
                   ))}
                 </ul>
+              )}
+
+              {/* One fixed line rather than a reminder: 23 allows no pestering,
+                  and the thing it says is the thing nobody finds out until they
+                  have done it. */}
+              {view === 'highlights' && source && (marks?.length ?? 0) > 0 && (
+                <p class="lib-lives">
+                  {source.kind === 'extension'
+                    ? 'These are kept by the Kona extension in this browser. Removing it deletes them.'
+                    : 'These are kept on this device. Clearing what this site has stored deletes them.'}{' '}
+                  {backup === null
+                    ? 'There is no record of a backup being downloaded here.'
+                    : `The last backup was downloaded on ${new Date(backup).toLocaleDateString(undefined, {
+                        day: 'numeric',
+                        month: 'long',
+                        year: 'numeric',
+                      })}.`}{' '}
+                  <a href="#/settings">Download a backup</a>
+                </p>
               )}
             </>
           )}

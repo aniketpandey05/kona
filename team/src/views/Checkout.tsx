@@ -4,19 +4,18 @@ import { YOU, memberById } from '../demo';
 import { grantTeam } from '../entitlement';
 import { activeSeats, log } from '../store';
 
-const PER_SEAT = 14;
-
 /**
  * The stand-in for Stripe Checkout, used when no payment link is configured so
  * the demo runs with no account and no keys. It follows the same steps a real
  * checkout does, line item, seat quantity, card, then a webhook that grants
  * the entitlement, and says plainly that nothing is charged.
+ *
+ * It shows no amount, because Team has no price (`src/core/plans.ts`). It used
+ * to multiply by fourteen dollars on the page after one that said *Not set*.
  */
 export function Checkout({ onDone, onCancel }: { onDone: () => void; onCancel: () => void }) {
   const [seats, setSeats] = useState(Math.max(1, activeSeats()));
   const [state, setState] = useState<'form' | 'processing' | 'done'>('form');
-
-  const total = seats * PER_SEAT;
 
   const pay = (): void => {
     setState('processing');
@@ -33,10 +32,11 @@ export function Checkout({ onDone, onCancel }: { onDone: () => void; onCancel: (
     return (
       <section class="checkout">
         <div class="panel checkout-done">
-          <h1>Payment received</h1>
+          <h1>Nothing was charged</h1>
           <p>
-            Stripe sent <code>checkout.session.completed</code>, the billing service wrote the
-            entitlement, and the client has a fresh token. The workspace is shared from now
+            In the real thing Stripe would send <code>checkout.session.completed</code>, the
+            billing service would write the entitlement, and the client would fetch a fresh
+            token. The demo has skipped to the end of that: the workspace is shared from now
             on.
           </p>
           <button type="button" class="primary" onClick={onDone}>
@@ -63,7 +63,7 @@ export function Checkout({ onDone, onCancel }: { onDone: () => void; onCancel: (
         <div class="line">
           <div>
             <strong>Kona Team</strong>
-            <span class="mark-meta">${PER_SEAT}.00 per seat / month</span>
+            <span class="mark-meta">per seat, and the price is not set</span>
           </div>
           <div class="qty">
             <button
@@ -88,7 +88,7 @@ export function Checkout({ onDone, onCancel }: { onDone: () => void; onCancel: (
 
         <div class="line line-total">
           <strong>Due today</strong>
-          <strong>${total}.00</strong>
+          <strong>Nothing, this is a demo</strong>
         </div>
 
         <label>
@@ -110,7 +110,7 @@ export function Checkout({ onDone, onCancel }: { onDone: () => void; onCancel: (
         </p>
 
         <button type="button" class="primary wide" onClick={pay} disabled={state !== 'form'}>
-          {state === 'processing' ? 'Processing…' : `Pay $${total}.00`}
+          {state === 'processing' ? 'Processing…' : 'Pretend to pay'}
         </button>
         <button type="button" class="action wide" onClick={onCancel} disabled={state !== 'form'}>
           Cancel

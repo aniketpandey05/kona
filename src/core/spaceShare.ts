@@ -1,8 +1,9 @@
+import { plainExtras } from './markShape';
 import { mergePeople, personIn, type Person } from './people';
 import type { TextQuote } from './quote';
 import { cleanPassage } from './text';
-import { originOf } from './spaces';
-import type { Comment, Finding, Space, Stance } from './spaces';
+import { DESCRIBED, originOf, takenOut } from './spaces';
+import type { Comment, Described, Finding, Space, SpaceLink, Stance } from './spaces';
 import type { HighlightColor, Mark, SiteId } from './types';
 
 /**
@@ -134,8 +135,12 @@ export function readSharedSpace(text: string): IncomingSpace {
 
   const offered = Array.isArray(raw.marks) ? raw.marks : [];
   const marks = offered.map(cleanMark).filter((mark): mark is Mark => !!mark);
-  const space = cleanSpace(raw.space, new Set(marks.map((mark) => mark.id)));
-  if (!space) throw new Error("That file doesn't contain a space.");
+  const whole = cleanSpace(raw.space, new Set(marks.map((mark) => mark.id)));
+  if (!whole) throw new Error("That file doesn't contain a space.");
+  // What they wrote and gathered is what was handed over. Where they keep it
+  // in their own list, and what they call it there, is about their library,
+  // and the record of what moved is written in their ids.
+  const { position: _place, labels: _labels, edited: _edited, moved: _moved, ...space } = whole;
 
   const by = str(raw.by);
   const from = personIn(space.people, by);
@@ -291,15 +296,17 @@ interface Theirs {
  * The handover path has to rewrite every id before it can merge, because the
  * other person's library numbers the same passages differently. A folder both
  * sides read does not: the marks travel in the same file and are stored under
- * the ids they arrive with, so the merge can run directly. It is the same
- * merge either way, which is the point of it being here.
+ * the ids they arrive with, so the merge can run directly.
+ *
+ * Two things differ from a handover, because a folder is looked at again every
+ * few seconds and both copies are usually yours. **What is said about the
+ * space follows the latest change** (21), one field at a time. And **the two
+ * sides have to work out the same answer whichever of them asks**, the time on
+ * it included, or each would find the other's copy different and write it
+ * again for ever. So nothing in here looks at the clock.
  */
-export function mergeSpace(
-  mine: Space,
-  theirs: Space,
-  now = Date.now(),
-): { space: Space; gained: Gained } {
-  return mergeInto(
+export function mergeSpace(mine: Space, theirs: Space): Space {
+  const { space: joined } = mergeInto(
     mine,
     {
       markIds: theirs.markIds,
@@ -309,8 +316,106 @@ export function mergeSpace(
       gathered: theirs.gathered ?? {},
     },
     theirs,
-    now,
+    Math.max(mine.updatedAt, theirs.updatedAt),
   );
+
+  const moved = lastMoves(mine, theirs);
+  const out = joined.markIds.filter((id) => (moved[id] ?? 0) < 0);
+  const { edited: _edited, moved: _moved, ...rest } = joined;
+  for (const field of DESCRIBED) delete (rest as Partial<Space>)[field];
+
+  return {
+    ...rest,
+    ...(out.length > 0 ? takenOut(joined, out) : {}),
+    ...describedBy(mine, theirs),
+    ...(Object.keys(moved).length > 0 ? { moved } : {}),
+  };
+}
+
+/** Each thing said about the space, from whichever copy changed it last. */
+function describedBy(mine: Space, theirs: Space): Pick<Space, 'name'> & Partial<Space> {
+  const said: Partial<Space> = {};
+  const edited: Partial<Record<Described, number>> = {};
+  const take = <F extends Described>(field: F) => {
+    const value = (saidLater(field, mine, theirs) ? theirs : mine)[field];
+    if (value !== undefined) said[field] = value;
+    const at = Math.max(mine.edited?.[field] ?? 0, theirs.edited?.[field] ?? 0);
+    if (at > 0) edited[field] = at;
+  };
+  DESCRIBED.forEach(take);
+  return {
+    ...said,
+    name: said.name ?? mine.name,
+    ...(Object.keys(edited).length > 0 ? { edited } : {}),
+  };
+}
+
+/** Whether theirs is the later word on this. */
+function saidLater(field: Described, mine: Space, theirs: Space): boolean {
+  const ours = mine.edited?.[field] ?? 0;
+  const other = theirs.edited?.[field] ?? 0;
+  if (ours !== other) return other > ours;
+  if (ours === 0) {
+    // Neither says when. Saying something beats saying nothing, because every
+    // Kona up to 1.7 dropped four of these on the way in and handed the space
+    // back without them, with a later time on it.
+    const have = mine[field] !== undefined;
+    if (have !== (theirs[field] !== undefined)) return !have;
+    if (mine.updatedAt !== theirs.updatedAt) return theirs.updatedAt > mine.updatedAt;
+  }
+  // A dead heat. Which one is arbitrary, and both machines picking the same
+  // one is not.
+  return String(JSON.stringify(theirs[field])) > String(JSON.stringify(mine[field]));
+}
+
+/**
+ * The last thing that happened to each highlight, in or out, across both.
+ *
+ * Nothing recorded is a highlight put in before this was kept, so it stays
+ * unless somebody has since taken it out. A highlight that is in a copy whose
+ * own record says it went was put back by a Kona that does not keep one, so
+ * it counts as put in when that copy was last saved. Both lean towards a
+ * highlight staying where it was gathered.
+ */
+function lastMoves(mine: Space, theirs: Space): Record<string, number> {
+  const moved: Record<string, number> = {};
+  for (const space of [mine, theirs]) {
+    const held = new Set(space.markIds);
+    for (const [id, when] of Object.entries(space.moved ?? {})) {
+      const at = when < 0 && held.has(id) ? Math.max(space.updatedAt, -when) : when;
+      const other = moved[id];
+      // In at the same moment as out counts as in.
+      if (other === undefined || Math.abs(at) > Math.abs(other) || (at === -other && at > 0)) {
+        moved[id] = at;
+      }
+    }
+  }
+  return moved;
+}
+
+/**
+ * Everything about a space that would make it worth writing down again.
+ *
+ * Not the space itself, because the same gathering can be held in a different
+ * order on each machine, and not its time alone, because two copies can
+ * differ and carry the same one. By where it came from rather than by its id,
+ * which is local to a machine when the space was handed over.
+ */
+export function spaceSignature(space: Space): string {
+  const sorted = (entries: readonly string[]) => [...entries].sort();
+  return JSON.stringify([
+    originOf(space),
+    space.updatedAt,
+    DESCRIBED.map((field) => space[field] ?? null),
+    sorted(space.markIds),
+    sorted(space.findings.map((finding) => finding.id)),
+    sorted(space.openQuestions),
+    space.decision?.decidedAt ?? 0,
+    sorted((space.comments ?? []).map((entry) => `${entry.id}:${entry.editedAt ?? 0}`)),
+    sorted(space.settled ?? []),
+    sorted(Object.keys(space.gathered ?? {})),
+    sorted((space.people ?? []).map((person) => `${person.id}:${person.key ? 1 : 0}`)),
+  ]);
 }
 
 function mergeInto(
@@ -419,6 +524,15 @@ function num(value: unknown, fallback: number): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
 }
 
+function times(value: unknown, wanted: (name: string) => boolean): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return out;
+  for (const [name, at] of Object.entries(value as Record<string, unknown>).slice(0, 5000)) {
+    if (wanted(name) && typeof at === 'number' && Number.isFinite(at)) out[name] = at;
+  }
+  return out;
+}
+
 function strings(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === 'string') : [];
 }
@@ -516,12 +630,29 @@ export function cleanSpace(value: unknown, haveMarks: ReadonlySet<string>): Spac
   const decision = raw.decision as Partial<Space['decision']> | undefined;
   const body = str(decision?.body);
 
+  const edited = times(raw.edited, (name) => DESCRIBED.includes(name as Described));
+  // Highlights that were taken out are not in the file, so these are the one
+  // list of ids allowed to name something the file does not hold.
+  const moved = times(raw.moved, (name) => name.length < 200 && !(name in Object.prototype));
+
   const id = str(raw.id) ?? newId();
   return {
     id,
     origin: str(raw.origin) ?? id,
     name: raw.name.trim() || 'Untitled space',
     ...(str(raw.question) ? { question: raw.question } : {}),
+    // An empty note is kept: it is somebody having taken the words out, and
+    // dropping it would bring them back from the copy that still has them.
+    ...(typeof raw.note === 'string' ? { note: raw.note } : {}),
+    ...(Array.isArray(raw.labels)
+      ? { labels: strings(raw.labels).filter((entry) => entry.trim()) }
+      : {}),
+    ...(Array.isArray(raw.links) ? { links: cleanLinks(raw.links) } : {}),
+    ...(typeof raw.position === 'number' && Number.isFinite(raw.position)
+      ? { position: raw.position }
+      : {}),
+    ...(Object.keys(edited).length > 0 ? { edited } : {}),
+    ...(Object.keys(moved).length > 0 ? { moved } : {}),
     markIds: held,
     findings,
     openQuestions: strings(raw.openQuestions).filter((entry) => entry.trim()),
@@ -542,6 +673,53 @@ export function cleanSpace(value: unknown, haveMarks: ReadonlySet<string>): Spac
     createdAt,
     updatedAt: num(raw.updatedAt, createdAt),
   };
+}
+
+/**
+ * A space of your own, handed from one half of Kona to the other.
+ *
+ * Read field by field the same way, with two differences. Every highlight it
+ * names is taken at its word, since the library it names them in is right
+ * there. And what a later Kona added is kept where it is plain, because the
+ * page and the extension update at different speeds, and dropping what the
+ * older one has no name for would lose it on every save.
+ */
+export function ownSpace(value: unknown): Space | null {
+  const space = cleanSpace(value, new Set(strings((value as Partial<Space> | null)?.markIds)));
+  return space && { ...plainExtras(value, SPACE_FIELDS), ...space };
+}
+const SPACE_FIELDS: ReadonlySet<string> = new Set([
+  ...DESCRIBED,
+  'id',
+  'origin',
+  'markIds',
+  'findings',
+  'openQuestions',
+  'decision',
+  'people',
+  'gathered',
+  'comments',
+  'settled',
+  'edited',
+  'moved',
+  'createdAt',
+  'updatedAt',
+]);
+
+/**
+ * Pages kept to read. These become links on screen as they stand, so one that
+ * is not a web address is dropped, the same as a highlight's would be.
+ */
+function cleanLinks(value: readonly unknown[]): SpaceLink[] {
+  const out: SpaceLink[] = [];
+  for (const entry of value) {
+    const raw = entry as Partial<SpaceLink> | null;
+    const url = str(raw?.url);
+    if (!url || !isLinkable(url)) continue;
+    const title = str(raw?.title);
+    out.push({ url, ...(title ? { title } : {}), addedAt: num(raw?.addedAt, 0) });
+  }
+  return out;
 }
 
 /** A person is a name and an id, and nothing else is taken from the file. */

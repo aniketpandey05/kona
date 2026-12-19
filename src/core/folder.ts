@@ -13,8 +13,9 @@
  */
 
 import {
-  EVERYTHING,
+  asScope,
   SYNC_FILE,
+  UNREADABLE,
   type Chosen,
   type Folder,
   type FolderSource,
@@ -73,6 +74,8 @@ function withStore<T>(
 }
 
 async function remember(handle: FileSystemDirectoryHandle): Promise<void> {
+  // What the last folder carried was said about the last folder.
+  await withStore('readwrite', (store) => store.delete(SCOPE_KEY));
   await withStore('readwrite', (store) => store.put(handle, KEY));
 }
 
@@ -82,21 +85,25 @@ export async function forgetFolder(): Promise<void> {
 }
 
 /**
- * What this folder carries. Everything, unless somebody has said otherwise,
- * but a folder is only ever created through the picker, and the picker asks.
+ * What somebody chose this folder should carry, or null where nobody did.
+ *
+ * The choice is stored with a mark that says it was one. For a while the
+ * screen connected a folder without asking and wrote *everything* here on its
+ * own account, so what is stored cannot be taken for an answer by itself.
  */
-export async function savedScope(): Promise<Scope> {
+export async function savedScope(): Promise<Scope | null> {
   try {
-    const scope = await withStore<Scope | undefined>('readonly', (store) => store.get(SCOPE_KEY));
-    if (scope?.kind === 'spaces' && Array.isArray(scope.origins)) return scope;
-    return EVERYTHING;
+    const kept = await withStore<(Scope & { chosen?: boolean }) | undefined>('readonly', (store) =>
+      store.get(SCOPE_KEY),
+    );
+    return kept?.chosen === true ? asScope(kept) : null;
   } catch {
-    return EVERYTHING;
+    return null;
   }
 }
 
 export async function setScope(scope: Scope): Promise<void> {
-  await withStore('readwrite', (store) => store.put(scope, SCOPE_KEY));
+  await withStore('readwrite', (store) => store.put({ ...scope, chosen: true }, SCOPE_KEY));
 }
 
 async function stored(): Promise<FileSystemDirectoryHandle | null> {
@@ -130,20 +137,36 @@ async function allowed(handle: FileSystemDirectoryHandle, ask: boolean): Promise
 function folderFrom(handle: FileSystemDirectoryHandle): Folder {
   return {
     async read() {
+      let file: FileSystemFileHandle;
       try {
-        const file = await handle.getFileHandle(SYNC_FILE);
+        file = await handle.getFileHandle(SYNC_FILE);
+      } catch (error) {
+        // Not there yet, which is the ordinary case on the first run.
+        if ((error as DOMException | null)?.name === 'NotFoundError') return null;
+        throw new Error(UNREADABLE);
+      }
+      try {
         return await (await file.getFile()).text();
       } catch {
-        // Not there yet is the ordinary case on the first run, and a folder
-        // that has gone away is not a reason to lose what is here.
-        return null;
+        // There is one, and it would not open: a drive that is offline, or
+        // still bringing the file down. Every one of these used to be *no file
+        // yet*, and what follows that answer is writing over it, which on a
+        // replacement computer is the only copy.
+        throw new Error(UNREADABLE);
       }
     },
     async write(text) {
       const file = await handle.getFileHandle(SYNC_FILE, { create: true });
       const writable = await file.createWritable();
-      await writable.write(text);
-      await writable.close();
+      try {
+        await writable.write(text);
+        await writable.close();
+      } catch (error) {
+        // The old file is still the one in the folder until this is closed, so
+        // letting go of it is what leaves that one whole.
+        await writable.abort().catch(() => undefined);
+        throw error;
+      }
     },
   };
 }

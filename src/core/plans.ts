@@ -7,7 +7,8 @@
  * there says so.
  *
  * The honest part is `built`. Only Free exists, and `CURRENT_PLAN` says so:
- * there is no billing in here and nothing asks anyone for money.
+ * there is no billing in here and nothing asks anyone for money. The lines
+ * under every other plan are what it would hold, not what is here.
  *
  * `SHIPPED_AHEAD` used to live here: a promise that sync and shared spaces
  * would not be switched off later, shown on the extension's Plans page and the
@@ -136,9 +137,10 @@ export const NOT_YET = 'which is not ready to buy yet';
 /**
  * Where Kona is published, once it is.
  *
- * Empty until the listing is live. The landing page shows "Add to Chrome" when
- * this is set and the build-it-yourself route when it is not, so publishing is
- * one edit here rather than a hunt through the HTML.
+ * Empty until the listing is live. The landing page is built with an *Add to
+ * Chrome* button when this is set and with how to load the download by hand
+ * when it is not (`site/storeLink.ts`), so publishing is one edit here rather
+ * than a hunt through the HTML.
  */
 export const CHROME_STORE_URL = '';
 

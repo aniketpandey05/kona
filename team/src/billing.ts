@@ -59,14 +59,14 @@ export interface Tier {
   pitch: string;
   features: string[];
   /** Only the two the demo can actually switch between are actionable. */
-  action: 'current' | 'upgrade' | 'contact' | 'none';
+  action: 'current' | 'upgrade' | 'none';
 }
 
 /**
  * What each tier is, taken from the one place that says so.
  *
  * This used to be a fourth hand-written copy of the price list, beside
- * `src/core/plans.ts`, the landing page and the extension's own Plans page.
+ * `src/core/plans.ts`, the landing page and a Plans page the extension had.
  * It drifted, as a fourth copy does: it was still selling Slack and Notion
  * sync and still telling people nothing is ever taken out of Free, after
  * both had stopped being true. Somebody clicking Pricing and then Try the
@@ -78,7 +78,7 @@ const ACTION: Record<string, Tier['action']> = {
   free: 'none',
   pro: 'none',
   team: 'upgrade',
-  enterprise: 'contact',
+  enterprise: 'none',
 };
 
 export const TIERS: Tier[] = PLANS.map((plan) => ({

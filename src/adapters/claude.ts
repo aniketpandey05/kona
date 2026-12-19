@@ -8,12 +8,23 @@ const ASSISTANT_CONTENT = '.font-claude-response, .font-claude-message';
 // Claude flags the reply being written with this attribute.
 const STREAMING = '[data-is-streaming="true"]';
 const CONVERSATION_PATH = /\/chat\/([\w-]+)/;
+/** Where a chat is about to begin. It has no address of its own to file under yet. */
+const NOT_YET = /^\/(?:new)?$/;
 
 export const claudeAdapter: SiteAdapter = {
   site: 'claude',
 
   getConversationId(url) {
-    return url.pathname.match(CONVERSATION_PATH)?.[1] ?? null;
+    const known = url.pathname.match(CONVERSATION_PATH)?.[1];
+    if (known) return known;
+    // A shared conversation, a project, anything else with words on it: key
+    // off the path rather than hide all of Kona, the way ChatGPT's does.
+    const path = url.pathname.replace(/\/+$/, '');
+    return NOT_YET.test(path || '/') ? null : path;
+  },
+
+  expectsMessages(url) {
+    return CONVERSATION_PATH.test(url.pathname) || url.pathname.startsWith('/share/');
   },
 
   getConversationTitle() {

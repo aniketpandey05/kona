@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { CAN_BUY, PLANS } from '../src/core/plans';
+import { withStoreLink } from '../site/storeLink';
 import { TIERS } from '../team/src/billing';
 
 /**
@@ -106,9 +107,41 @@ describe('the price of the product, in both places it is written down', () => {
     expect(site).not.toMatch(/built and running/i);
   });
 
+  it('every paid tier says it is not built, and not that it is on its way', () => {
+    for (const badge of site.matchAll(/<span class="soon">([^<]*)<\/span>/g)) {
+      expect(badge[1]).toBe('Not built yet');
+    }
+  });
+
+  it('nothing on it is an address that cannot answer', () => {
+    expect(site).not.toMatch(/\.example\b/);
+  });
+
+  it('nothing on it offers a key nobody handles', () => {
+    // Alt+Shift+F was still advertised a month after the search it opened had
+    // left the page.
+    const handled = readFileSync(resolve('src/content/controller.ts'), 'utf8');
+    for (const key of site.matchAll(/<kbd>([A-Z])<\/kbd>/g)) {
+      expect(handled, key[1]).toContain(`'Key${key[1]}'`);
+    }
+  });
+
   it('nothing anywhere still sells Kona as being for one person only', () => {
     // It was never true once a space could be handed to somebody, and the
     // page said it in five places while showing the opposite two sections up.
     expect(site).not.toMatch(/single user|for one person/i);
+  });
+});
+
+describe('the Chrome card on the landing page', () => {
+  it('says how to load it by hand for as long as there is no listing', () => {
+    expect(withStoreLink(site, '')).toBe(site);
+    expect(site).toContain('Load unpacked');
+  });
+
+  it('is a button that installs it once there is one', () => {
+    const listed = withStoreLink(site, 'https://chromewebstore.google.com/detail/kona/abc');
+    expect(listed).toContain('href="https://chromewebstore.google.com/detail/kona/abc">Add to Chrome');
+    expect(listed).not.toContain('until listed');
   });
 });

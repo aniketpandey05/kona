@@ -3,11 +3,12 @@
  *
  * It is the way across that needs nothing arranged first, no folder, no sync
  * client, no second machine already running, which makes what it leaves out
- * as important as what it holds. It used to hold only highlights, so a backup restored on a new machine arrived with
- * every passage you had ever kept and none of the questions you had been
- * asking, none of what you concluded, and none of the discussion. That is
- * silent loss of the part that took the most work, and the reason this file
- * now carries spaces too.
+ * as important as what it holds. It used to hold only highlights, so a backup
+ * restored on a new machine arrived with every passage you had ever kept and
+ * none of the questions you had been asking, none of what you concluded, and
+ * none of the discussion. That is silent loss of the part that took the most
+ * work, and the reason this file carries spaces too, and since then the
+ * pictures you kept and the pens in your case.
  *
  * It used to carry who you were as well, a name and the private half of a
  * signing key, so that a restore did not land you as a stranger whose own
@@ -21,9 +22,10 @@
  */
 
 import { prune, type Gone } from './gone';
+import { isPen, isPicture, readMarks } from './markShape';
 import type { Space } from './spaces';
 import { cleanSpace } from './spaceShare';
-import { paged, type AsStored, type Mark } from './types';
+import type { Mark, PenId } from './types';
 
 export interface Backup {
   app: 'kona';
@@ -53,18 +55,34 @@ export interface Backup {
    * for as long as that gap lasts.
    */
   deleted?: Gone[];
+  /**
+   * The pens in your case, and the pictures you kept, by the highlight each
+   * belongs to. Optional for the same reason `deleted` is, and still version 2.
+   *
+   * A picture is only ever in a backup you make yourself. A synced folder is
+   * rewritten whole on every change, and one kept chart weighs more than a
+   * hundred passages, so `sync.ts` never writes these and never reads them.
+   */
+  pens?: PenId[];
+  pictures?: Record<string, string>;
 }
 
 export interface Restored {
   marks: Mark[];
   spaces: Space[];
   deleted: Gone[];
+  pens: PenId[];
+  /** The bytes of each kept picture, by the id of its highlight. */
+  pictures: Record<string, string>;
+  /** Entries among the highlights that were not one, where there were any. */
+  unread?: number;
 }
 
 export function createBackup(
   marks: readonly Mark[],
   spaces: readonly Space[] = [],
   deleted: readonly Gone[] = [],
+  kept: { pens?: readonly PenId[]; pictures?: Readonly<Record<string, string>> } = {},
 ): string {
   const backup: Backup = {
     app: 'kona',
@@ -73,6 +91,10 @@ export function createBackup(
     marks: [...marks],
     ...(spaces.length > 0 ? { spaces: [...spaces] } : {}),
     ...(deleted.length > 0 ? { deleted: [...deleted] } : {}),
+    ...(kept.pens?.length ? { pens: [...kept.pens] } : {}),
+    ...(kept.pictures && Object.keys(kept.pictures).length > 0
+      ? { pictures: { ...kept.pictures } }
+      : {}),
   };
   return JSON.stringify(backup, null, 2);
 }
@@ -82,8 +104,9 @@ export function createBackup(
  *
  * A backup is usually your own, but it arrives as a file like any other, so
  * it is treated like one: spaces go through the same validation a space
- * somebody sent you does, and a claim that is not supported by the rest of
- * the file is dropped rather than trusted.
+ * somebody sent you does, highlights are read field by field (`markShape.ts`),
+ * and a claim that is not supported by the rest of the file is dropped rather
+ * than trusted.
  *
  * Older backups, and the bare array of highlights the very first ones were,
  * still read. They simply have no spaces in them.
@@ -99,7 +122,8 @@ export function readBackup(text: string, allowEmpty = false): Restored {
   const rawMarks = Array.isArray(data) ? data : raw?.marks;
   if (!Array.isArray(rawMarks)) throw new Error("That file doesn't look like a backup.");
 
-  const marks = rawMarks.filter(isMark).map(paged);
+  const exportedAt = typeof raw?.exportedAt === 'number' ? raw.exportedAt : 0;
+  const marks = readMarks(rawMarks, exportedAt);
   const held = new Set(marks.map((mark) => mark.id));
   const spaces = Array.isArray(raw?.spaces)
     ? raw.spaces.map((entry) => cleanSpace(entry, held)).filter((space): space is Space => !!space)
@@ -116,19 +140,22 @@ export function readBackup(text: string, allowEmpty = false): Restored {
   // for a year should not be able to re-delete something on the strength of a
   // tombstone everybody else has long since forgotten.
   const deleted = prune(Array.isArray(raw?.deleted) ? (raw.deleted as Gone[]) : []);
-  return { marks, spaces, deleted };
-}
+  const pens = (Array.isArray(raw?.pens) ? raw.pens : []).filter(isPen);
 
-function isMark(value: unknown): value is AsStored {
-  const mark = value as Partial<Mark> | null;
-  return (
-    !!mark &&
-    typeof mark.id === 'string' &&
-    typeof mark.site === 'string' &&
-    // Either name. A backup kept from before the rename carries only the old
-    // one, and insisting on the new one here would not fail loudly: it would
-    // quietly drop every highlight in the file and call it an empty library.
-    (typeof mark.pageId === 'string' || typeof mark.conversationId === 'string') &&
-    typeof mark.snapshot === 'string'
-  );
+  // Only for a highlight that came in the same file, and only what is a
+  // picture: these are drawn on screen, and an address in here would be a
+  // request to somewhere the moment the library was opened.
+  const pictures: Record<string, string> = {};
+  for (const [id, data] of Object.entries(raw?.pictures ?? {})) {
+    if (held.has(id) && isPicture(data)) pictures[id] = data;
+  }
+  const unread = rawMarks.length - marks.length;
+  return {
+    marks,
+    spaces,
+    deleted,
+    pens: [...new Set(pens)].slice(0, 100),
+    pictures,
+    ...(unread > 0 ? { unread } : {}),
+  };
 }

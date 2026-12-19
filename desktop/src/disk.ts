@@ -15,7 +15,7 @@
 import { randomBytes } from 'node:crypto';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { SYNC_FILE, type Folder } from '../../src/core/sync';
+import { SYNC_FILE, UNREADABLE, type Folder } from '../../src/core/sync';
 
 /**
  * Writing without ever being half-written.
@@ -48,12 +48,13 @@ export function folderAt(directory: string): Folder {
     async read() {
       try {
         return await readFile(file, 'utf8');
-      } catch {
+      } catch (error) {
         // Not there is the ordinary first state of a folder nobody has put a
-        // space in yet, and a folder that has gone away, an unplugged drive,
-        // a sync client still catching up, is not a reason to lose anything
-        // here. Either way there is nothing to take.
-        return null;
+        // space in yet. Anything else is a file that is there and would not
+        // open, a sync client still bringing it down, a lock, a permission,
+        // and calling that *nothing here* is how it came to be written over.
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
+        throw new Error(UNREADABLE);
       }
     },
     write: (text) => writeAtomically(file, text),

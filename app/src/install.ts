@@ -65,3 +65,25 @@ export function inOwnWindow(): boolean {
 export function isApple(): boolean {
   return typeof navigator !== 'undefined' && /iphone|ipad|ipod/i.test(navigator.userAgent);
 }
+
+/**
+ * Asking the browser to hold on to what this page has kept.
+ *
+ * Without it, storage belongs to the browser, which may clear it when the disk
+ * is full, and Safari does after a week of not being opened. Asked only where
+ * there is something to lose, and only where the asking is silent: in the
+ * installed app, and on anything Apple makes. Firefox puts a question on the
+ * screen, and on a tab somebody opened to look at their highlights that would
+ * be a question about nothing they did.
+ */
+export async function holdOn(): Promise<void> {
+  const held = typeof navigator === 'undefined' ? undefined : navigator.storage;
+  if (!held?.persist) return;
+  // By the maker of the engine, since a tablet says it is a Mac.
+  if (!inOwnWindow() && !/^apple/i.test(navigator.vendor ?? '')) return;
+  try {
+    if (!(await held.persisted())) await held.persist();
+  } catch {
+    // Not allowed to ask here. Nothing is any worse than it was.
+  }
+}

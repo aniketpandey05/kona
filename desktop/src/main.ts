@@ -24,7 +24,7 @@
 import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, nativeTheme, Tray } from 'electron';
 import { basename, join } from 'node:path';
 import { folderAt, readJson, writeJson } from './disk';
-import { EVERYTHING, type Scope } from '../../src/core/sync';
+import { asScope, type Scope } from '../../src/core/sync';
 
 app.setName('Kona');
 
@@ -33,6 +33,11 @@ interface Settings {
   folder?: string;
   /** What that folder is allowed to carry. */
   scope?: Scope;
+  /**
+   * Whether anybody was asked. A scope was written here for a while without
+   * the question being put, so having one does not mean somebody chose it.
+   */
+  scopeChosen?: boolean;
 }
 
 const settingsFile = () => join(app.getPath('userData'), 'settings.json');
@@ -178,6 +183,9 @@ function wire(): void {
     const picked = chosen.canceled ? undefined : chosen.filePaths[0];
     if (!picked) return null;
     settings.folder = picked;
+    // What the last folder carried was said about the last folder.
+    delete settings.scope;
+    delete settings.scopeChosen;
     await keep();
     refreshTray();
     return { name: basename(picked), path: picked };
@@ -190,6 +198,7 @@ function wire(): void {
   ipcMain.handle('folder:forget', async () => {
     delete settings.folder;
     delete settings.scope;
+    delete settings.scopeChosen;
     await keep();
     refreshTray();
   });
@@ -201,12 +210,15 @@ function wire(): void {
     await folderAt(settings.folder).write(text);
   });
 
-  ipcMain.handle('scope:get', () => settings.scope ?? EVERYTHING);
+  ipcMain.handle('scope:get', () => (settings.scopeChosen ? (settings.scope ?? null) : null));
 
   ipcMain.handle('scope:set', async (_event, scope: unknown) => {
-    const wanted = scope as Scope | null;
-    settings.scope =
-      wanted?.kind === 'spaces' && Array.isArray(wanted.origins) ? wanted : EVERYTHING;
+    const wanted = asScope(scope);
+    // Something this cannot read is not a choice, and *everything* is the one
+    // answer it must never be rounded up to.
+    if (!wanted) return;
+    settings.scope = wanted;
+    settings.scopeChosen = true;
     await keep();
   });
 }

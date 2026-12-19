@@ -106,15 +106,27 @@ export const browser = {
 
 interface UiOptions<T> {
   name: string;
+  /** WXT's own default is open, and so is this one's. Kona asks for closed. */
+  mode?: ShadowRootMode;
   /** A selector WXT resolves to mount against. Kona uses 'html', see 2h. */
   anchor?: string;
   onMount: (container: HTMLElement) => T;
   onRemove?: (mounted: T | undefined) => void;
 }
 
+/**
+ * The inside of Kona's layer, for a harness or a test.
+ *
+ * The real one is closed, so `document.querySelector('kona-ui').shadowRoot` is
+ * null here exactly as it is for a page. This is the way round that, and it
+ * exists in no build that ships.
+ */
+export let insideKona: ShadowRoot | null = null;
+
 export async function createShadowRootUi<T>(_ctx: unknown, options: UiOptions<T>) {
   const host = document.createElement(options.name);
-  const shadow = host.attachShadow({ mode: 'open' });
+  const shadow = host.attachShadow({ mode: options.mode ?? 'open' });
+  insideKona = shadow;
   const container = document.createElement('div');
   shadow.append(container);
   // Same default as WXT's isolateEvents: keyboard events don't escape the shadow root.

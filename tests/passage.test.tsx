@@ -144,3 +144,14 @@ describe('the passage stylesheet', () => {
     expect(el.querySelector('.kona-passage-text')?.textContent).toBe(long);
   });
 });
+
+describe('going to the page a passage came from', () => {
+  it('goes nowhere when there is no address to go to', () => {
+    // A javascript: address gets no link out of linkToMark, and an empty one
+    // drawn as a link opens whatever page you are already on.
+    const long = 'An amoeba moves by extending a pseudopod. '.repeat(30);
+    const el = draw(<Passage color="yellow" text={long} href="" />);
+    expect(el.querySelector('a')).toBeNull();
+    expect(el.querySelector('.kona-passage-more')).not.toBeNull();
+  });
+});

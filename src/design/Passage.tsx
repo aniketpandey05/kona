@@ -26,8 +26,22 @@ export interface PassageProps {
    * may be gone and the whole passage has to be readable here, and the panel,
    * where the passage is on the screen behind you and the card is already a
    * way to land on it.
+   *
+   * Empty is a passage whose page has no address Kona will link to. It reads
+   * the same and goes nowhere, since an empty link goes to this very page.
    */
   href?: string;
+  /**
+   * A better way there than the address, where there is one: the extension
+   * knows which chat and which frame a passage was in, and lands on the words
+   * in the tab that already has the page open.
+   *
+   * Only a plain click uses it. A middle click, a modifier and the menu are
+   * somebody saying how they want the link opened, and they get the link. It
+   * stays in `href` for everybody, so what can be copied is always the address
+   * that works without Kona, and it is what opens if this fails.
+   */
+  onOpen?: () => Promise<void>;
   /**
    * A kept picture, as its own bytes (18).
    *
@@ -67,10 +81,17 @@ function opening(text: string): string {
   return `${lastSpace > ENOUGH_TO_RECOGNISE - 60 ? cut.slice(0, lastSpace) : cut}…`;
 }
 
-export function Passage({ color, text, note, href, picture, isPicture }: PassageProps) {
+export function Passage({ color, text, note, href, onOpen, picture, isPicture }: PassageProps) {
   const [whole, setWhole] = useState(false);
   const long = href !== undefined && text.length > ENOUGH_TO_RECOGNISE;
   const shown = long && !whole ? opening(text) : text;
+
+  const go = (event: MouseEvent) => {
+    if (!href || !onOpen || event.button !== 0) return;
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    onOpen().catch(() => window.open(href, '_blank', 'noopener'));
+  };
 
   return (
     <div class="kona-passage">
@@ -86,10 +107,10 @@ export function Passage({ color, text, note, href, picture, isPicture }: Passage
             That site would not let Kona copy the picture. What it said is kept.
           </p>
         )}
-        {href === undefined ? (
+        {!href ? (
           <p class="kona-passage-text">{shown}</p>
         ) : (
-          <a class="kona-passage-text" href={href} target="_blank" rel="noopener">
+          <a class="kona-passage-text" href={href} target="_blank" rel="noopener" onClick={go}>
             {shown}
           </a>
         )}

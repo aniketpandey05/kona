@@ -14,7 +14,7 @@
  */
 
 import type { Bridge } from './preload';
-import { EVERYTHING, type Chosen, type FolderSource, type Scope } from '../../src/core/sync';
+import { asScope, type Chosen, type FolderSource } from '../../src/core/sync';
 
 declare global {
   interface Window {
@@ -25,12 +25,25 @@ declare global {
 /** Only ever absent if this module is loaded in a plain browser tab. */
 const bridge = (): Bridge | null => (typeof window === 'undefined' ? null : window.kona ?? null);
 
+/**
+ * Electron says which channel an error came through before it says what went
+ * wrong. Only the second half is any use to somebody reading it.
+ */
+async function plainly<T>(work: Promise<T>): Promise<T> {
+  try {
+    return await work;
+  } catch (error) {
+    const said = error instanceof Error ? error.message : String(error);
+    throw new Error(said.replace(/^Error invoking remote method '[^']*': (?:\w*Error: )?/, ''));
+  }
+}
+
 function folderNamed(name: string, kona: Bridge): Chosen {
   return {
     name,
     folder: {
-      read: () => kona.readFile(),
-      write: (text) => kona.writeFile(text),
+      read: () => plainly(kona.readFile()),
+      write: (text) => plainly(kona.writeFile(text)),
     },
   };
 }
@@ -68,8 +81,7 @@ export const diskFolders: FolderSource = {
   },
 
   async scope() {
-    const scope = (await bridge()?.getScope()) as Scope | null | undefined;
-    return scope?.kind === 'spaces' && Array.isArray(scope.origins) ? scope : EVERYTHING;
+    return asScope(await bridge()?.getScope());
   },
 
   async setScope(scope) {

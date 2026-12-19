@@ -1,3 +1,4 @@
+import { FORGET_AFTER_MS } from './gone';
 import { joinPeople, personIn, type Person } from './people';
 import { pageId } from './pageUrl';
 import { addTags, removeTag } from './tags';
@@ -135,9 +136,38 @@ export interface Space {
    * distinction one level up.
    */
   labels?: string[];
+  /**
+   * When each of the things you write about a space was last changed by hand.
+   *
+   * Two machines keep one space in step through a folder, and 21 settled that
+   * the latest change wins. One time for the whole space cannot say which
+   * change that was: file a highlight on the desktop a minute after writing
+   * the note on the laptop, and the desktop's older note would look newer.
+   */
+  edited?: Partial<Record<Described, number>>;
+  /**
+   * When a highlight was last put in here, or taken out, by highlight id. A
+   * time below zero is one that was taken out.
+   *
+   * The same hole `gone.ts` fills for the library, one level up: an absence
+   * looks exactly like a highlight the other copy has not been given yet, so
+   * without this *Remove from this space* lasts until the next pass.
+   */
+  moved?: Record<string, number>;
   createdAt: number;
   updatedAt: number;
 }
+
+/** What is said about a space, as against what is gathered in it. */
+export type Described = 'name' | 'question' | 'note' | 'labels' | 'links' | 'position';
+export const DESCRIBED: readonly Described[] = [
+  'name',
+  'question',
+  'note',
+  'labels',
+  'links',
+  'position',
+];
 
 const newId = (): string =>
   `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
@@ -146,6 +176,15 @@ const newId = (): string =>
 export function originOf(space: Space): string {
   return space.origin ?? space.id;
 }
+
+/**
+ * What a deleted space is called in the list of what was deleted.
+ *
+ * The same list a deleted highlight goes in, since it already travels and
+ * already forgets. A copy of Kona that does not know the prefix looks for a
+ * highlight by this name, finds none, and passes it on.
+ */
+export const graveOf = (space: Space): string => `space:${originOf(space)}`;
 
 export function createSpace(name: string, question?: string, now = Date.now()): Space {
   const id = newId();
@@ -164,7 +203,27 @@ export function createSpace(name: string, question?: string, now = Date.now()): 
 }
 
 function touched(space: Space, change: Partial<Space>, now = Date.now()): Space {
-  return { ...space, ...change, updatedAt: now };
+  const edited = { ...space.edited };
+  for (const field of DESCRIBED) {
+    if (field in change && JSON.stringify(change[field]) !== JSON.stringify(space[field])) {
+      edited[field] = now;
+    }
+  }
+  return {
+    ...space,
+    ...change,
+    ...(Object.keys(edited).length > 0 ? { edited } : {}),
+    updatedAt: now,
+  };
+}
+
+/** The moves still worth remembering, with one more on the end. */
+function moving(space: Space, markId: string, at: number): Record<string, number> {
+  const now = Math.abs(at);
+  const recent = Object.entries(space.moved ?? {}).filter(
+    ([, when]) => now - Math.abs(when) < FORGET_AFTER_MS,
+  );
+  return { ...Object.fromEntries(recent), [markId]: at };
 }
 
 export function rename(space: Space, name: string, question?: string, now = Date.now()): Space {
@@ -174,6 +233,14 @@ export function rename(space: Space, name: string, question?: string, now = Date
     { name: name.trim() || space.name, question: trimmed || undefined },
     now,
   );
+}
+
+/**
+ * Writing the note. An emptied one is kept as empty rather than left off, so
+ * a machine that still has the old words can tell they were taken out.
+ */
+export function setNote(space: Space, note: string, now = Date.now()): Space {
+  return (space.note ?? '') === note ? space : touched(space, { note }, now);
 }
 
 /** Gathering a highlight into a space. Adding one twice is not an error. */
@@ -188,6 +255,7 @@ export function addMark(
     space,
     {
       markIds: [...space.markIds, markId],
+      moved: moving(space, markId, now),
       ...(me
         ? { people: joinPeople(space.people, me), gathered: { ...space.gathered, [markId]: me.id } }
         : {}),
@@ -203,20 +271,28 @@ export function addMark(
  */
 export function removeMark(space: Space, markId: string, now = Date.now()): Space {
   if (!space.markIds.includes(markId)) return space;
-  const gathered = { ...space.gathered };
-  delete gathered[markId];
   return touched(
     space,
-    {
-      markIds: space.markIds.filter((id) => id !== markId),
-      gathered,
-      // The argument about a passage goes out with the passage. Keeping it
-      // would leave replies on screen with nothing above them to reply to.
-      ...(space.comments ? { comments: space.comments.filter((entry) => entry.markId !== markId) } : {}),
-      ...(space.settled ? { settled: space.settled.filter((id) => id !== markId) } : {}),
-    },
+    { ...takenOut(space, [markId]), moved: moving(space, markId, -now) },
     now,
   );
+}
+
+/** What a space holds once these are gone from it, and nothing about when. */
+export function takenOut(space: Space, markIds: readonly string[]): Partial<Space> {
+  const out = new Set(markIds);
+  const gathered = { ...space.gathered };
+  for (const id of out) delete gathered[id];
+  return {
+    markIds: space.markIds.filter((id) => !out.has(id)),
+    gathered,
+    // The argument about a passage goes out with the passage. Keeping it
+    // would leave replies on screen with nothing above them to reply to.
+    ...(space.comments
+      ? { comments: space.comments.filter((entry) => !out.has(entry.markId)) }
+      : {}),
+    ...(space.settled ? { settled: space.settled.filter((id) => !out.has(id)) } : {}),
+  };
 }
 
 export function addFinding(

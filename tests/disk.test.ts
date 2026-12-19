@@ -1,4 +1,4 @@
-import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -68,6 +68,16 @@ describe('a folder that is a real folder', () => {
     // An unplugged drive, or a sync client that has not made the folder yet.
     // Neither is a reason to throw, because there is simply nothing to take.
     expect(await folderAt(join(dir, 'not', 'here')).read()).toBeNull();
+  });
+
+  it('says so when there is something there it cannot read', async () => {
+    // A folder under the file's own name is the one failure a test can make on
+    // every system. A locked file and one a drive is still bringing down come
+    // through the same way, and *there is no file yet* is what got the only
+    // copy written over.
+    await mkdir(join(dir, SYNC_FILE));
+    await expect(folderAt(dir).read()).rejects.toThrow(/nothing was written/);
+    await expect(syncOnce(folderAt(dir), side([mark('a', 'Words')]).store)).rejects.toThrow();
   });
 
   it('writes a file and reads back what it wrote', async () => {
