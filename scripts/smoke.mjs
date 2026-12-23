@@ -243,9 +243,36 @@ const gone = (page, role, name) =>
   until(`the ${role} called ${name} to go`, async () => !(await named(page, role, name)));
 const press = async (page, role, name) => {
   const node = await see(page, role, name);
-  const { model } = await (await cdp(page)).send('DOM.getBoxModel', { backendNodeId: node.backendDOMNodeId });
-  const [x1, y1, , , x2, y2] = model.content;
-  await page.mouse.click((x1 + x2) / 2, (y1 + y2) / 2);
+  // Where it has stopped, as a person would press it. A control read while it
+  // is still being put in place is pressed where it no longer is.
+  const where = async () => {
+    const { model } = await (await cdp(page)).send('DOM.getBoxModel', { backendNodeId: node.backendDOMNodeId });
+    const [x1, y1, , , x2, y2] = model.content;
+    return [(x1 + x2) / 2, (y1 + y2) / 2];
+  };
+  let at = await where();
+  await until(`the ${role} called ${name} to stay put`, async () => {
+    await new Promise((done) => setTimeout(done, 100));
+    const now = await where();
+    const still = now[0] === at[0] && now[1] === at[1];
+    at = now;
+    return still;
+  });
+  await page.mouse.click(at[0], at[1]);
+};
+
+/** What Kona is showing, the way a screen reader is told it, for a failure to say. */
+const showing = async (page) => {
+  const { nodes } = await (await cdp(page)).send('Accessibility.getFullAXTree');
+  const kinds = new Set(['button', 'textbox', 'dialog', 'group', 'status']);
+  const seen = nodes
+    .filter((node) => !node.ignored && kinds.has(node.role?.value) && node.name?.value)
+    .map((node) => `${node.role.value} "${node.name.value}"`);
+  const there = await page.evaluate(() => ({
+    focus: document.activeElement?.tagName.toLowerCase(),
+    scrolled: Math.round(scrollY),
+  }));
+  return `showing ${seen.join(', ') || 'nothing'}; focus on ${there.focus}; scrolled ${there.scrolled}px`;
 };
 
 /** Drags across the words, as a hand would, so the page gets every event. */
@@ -315,7 +342,7 @@ const step = async (name, run) => {
     console.log(`  ok    ${name}`);
   } catch (error) {
     failed += 1;
-    console.log(`  FAIL  ${name}\n        ${error.message.split('\n')[0]}`);
+    console.log(`  FAIL  ${name}\n        ${error.message.split('\n').join('\n        ')}`);
   }
 };
 const must = (truth, otherwise) => {
@@ -416,9 +443,18 @@ await step('a note stays open while it is being pressed and written in', async (
     const [line] = words.getClientRects();
     return [line.x + line.width / 2, line.y + line.height / 2];
   });
-  await page.mouse.click(x, y);
-  await press(page, 'button', 'Note');
-  await press(page, 'textbox', 'Note');
+  // Each part says where it got to, since this one has failed on GitHub's
+  // machines and never on ours, and its log is all there is to go on.
+  let doing = 'pressing the words';
+  try {
+    await page.mouse.click(x, y);
+    doing = 'pressing Note on the bar';
+    await press(page, 'button', 'Note');
+    doing = 'pressing the note';
+    await press(page, 'textbox', 'Note');
+  } catch (error) {
+    throw new Error(`${error.message}\nwhile ${doing}, at ${Math.round(x)},${Math.round(y)}\n${await showing(page)}`);
+  }
   await page.keyboard.type('a thought');
   const pad = await see(page, 'textbox', 'Note');
   must(pad.value?.value === 'a thought', `the note says ${JSON.stringify(pad.value?.value)}`);
