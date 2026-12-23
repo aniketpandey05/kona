@@ -93,9 +93,6 @@ Nothing here is started. Each needs the one above it.
   The notes, the policy and the listing say it plainly until then.
 - **Deleting a space reaches this machine only.** A highlight you delete stays deleted on
   every computer using the same folder. A space does not: the others keep theirs.
-- **Three application notes are in the public repository**: `FOUNDER-PROFILE.md`,
-  `YC-ANSWERS.md` and `YCOMBINATOR.md`. Whether they stay is the owner's decision, and taking
-  them out of the history as well is a separate one.
 - **Terms for the download.** The code is all rights reserved and the builds are public, so
   nothing says what somebody may do with one. `docs/enterprise.md` section 8 has the
   problem; the wording is a lawyer's job.
