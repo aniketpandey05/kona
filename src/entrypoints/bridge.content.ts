@@ -150,6 +150,12 @@ async function handle(request: BridgeRequest): Promise<BridgeReply> {
       await syncStore.removeMark(aWord(request.id), at);
       return { kind: 'ok' };
     }
+    case 'dropSpace': {
+      const at = Number(request.at);
+      if (!Number.isFinite(at)) throw new Error('A deletion needs a time.');
+      await removeSpace(aWord(request.id), at);
+      return { kind: 'ok' };
+    }
     case 'takeMarks':
       await syncStore.saveMarks?.(readMarks(request.marks));
       return { kind: 'ok' };

@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  dropExtensionSpace,
   importIntoExtension,
   loadExtensionGone,
   loadExtensionImage,
@@ -21,7 +22,7 @@ import {
 import { BRIDGE, BRIDGE_CAN } from '../src/core/bridge';
 import script from '../src/entrypoints/bridge.content';
 import { linkToMark } from '../src/core/link';
-import { addMark, createSpace, setNote } from '../src/core/spaces';
+import { addMark, createSpace, graveOf, setNote } from '../src/core/spaces';
 import { paged, type Mark } from '../src/core/types';
 import { browser } from './support/imports-mock';
 
@@ -193,6 +194,16 @@ describe('what a folder pass needs', () => {
     const held = await loadExtensionMarks();
     expect(held.find((each) => each.id === 'm1')?.note).toBe('newer');
     expect(held).toHaveLength(2);
+  });
+
+  it('deletes a space, at the time it was deleted on another machine', async () => {
+    const space = createSpace('Amoebas', undefined, 10);
+    await saveExtensionSpace(space);
+    const at = Date.now() - 5000;
+    await dropExtensionSpace(space.id, at);
+    expect(await loadExtensionSpaces()).toEqual([]);
+    expect(await loadExtensionGone()).toEqual([{ id: graveOf(space), at }]);
+    await expect(dropExtensionSpace(space.id, NaN)).rejects.toThrow('A deletion needs a time.');
   });
 
   it('joins a space to the one that is there', async () => {

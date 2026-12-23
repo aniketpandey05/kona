@@ -36,10 +36,11 @@
  * What it does about deleting, since an absence looks exactly like a copy that
  * has not caught up: a highlight you deleted is written down and carried
  * (`gone.ts`), so is a highlight taken out of a space, and both lose to a
- * later change (21). A space you deleted stays deleted on this machine and is
- * left alone in the folder and on the others. It holds what somebody
- * concluded, and nobody has decided that your deleting a copy of it should
- * delete theirs.
+ * later change (21). A space you deleted is written down the same way, and in
+ * a folder of your own it goes from your other machines too, unless one of
+ * them changed it after you deleted it. In a folder you share it goes from
+ * yours only: it holds what other people concluded, and your deleting your
+ * copy is not a decision about theirs.
  */
 
 import { createBackup, readBackup, type Restored } from './backup';
@@ -133,6 +134,11 @@ export interface SyncStore {
    * here.
    */
   removeMark(id: string, at: number): Promise<void>;
+  /**
+   * The same for a space, by its id here. Optional, because a library that
+   * cannot do it should keep the space rather than fail the whole pass.
+   */
+  removeSpace?(id: string, at: number): Promise<void>;
 }
 
 /**
@@ -208,6 +214,8 @@ export interface Synced {
   spacesAdded: number;
   /** Spaces that were here and gained something. */
   spacesMerged: number;
+  /** Spaces deleted on another of your machines. */
+  spacesRemoved: number;
   /** Whether this side had anything the folder did not. */
   wrote: boolean;
   /**
@@ -223,6 +231,7 @@ const nothing = (): Synced => ({
   removed: 0,
   spacesAdded: 0,
   spacesMerged: 0,
+  spacesRemoved: 0,
   wrote: false,
   holds: { marks: 0, spaces: 0 },
 });
@@ -335,6 +344,21 @@ export async function syncOnce(
       found.removed += 1;
     }
 
+    // A space deleted on another of your machines, and not changed here
+    // since. Only from a folder of your own: in one you share, deleting is
+    // each person's own business (the top of this file).
+    if (scope.kind === 'everything' && store.removeSpace) {
+      for (const one of incoming.deleted) {
+        if (!one.id.startsWith('space:')) continue;
+        const ours = [...here.spaces.values()].find((space) => graveOf(space) === one.id);
+        if (!ours || !outlives(one.at, ours.updatedAt)) continue;
+        await store.removeSpace(ours.id, one.at);
+        here.spaces.delete(ours.id);
+        here.gone = mergeGone(here.gone, [one], now);
+        found.spacesRemoved += 1;
+      }
+    }
+
     const byOrigin = new Map([...here.spaces.values()].map((space) => [originOf(space), space.id]));
     for (const space of incoming.spaces) {
       const ours = here.spaces.get(byOrigin.get(originOf(space)) ?? '');
@@ -402,14 +426,20 @@ function toPublish(
 
   if (scope.kind === 'everything') {
     const own = [...here.spaces.values()];
-    // What is left over is a space that was deleted on this machine and is
-    // still in the file. It stays there, for whoever still holds it.
     for (const space of own) spaces.delete(originOf(space));
     for (const [id, mark] of here.marks) marks.set(id, mark);
+    // What is left over is a space this machine does not hold. One it deleted
+    // goes, along with the record of deleting it, so your other machines let
+    // it go too. Anything else, or one changed after the deletion, stays.
+    const gone = mergeGone(here.gone, incoming?.deleted ?? [], now);
+    const left = [...spaces.values()].filter(
+      (space) => !outlives(deletedAt(gone, graveOf(space)), space.updatedAt),
+    );
+    const kept = [...own, ...left];
     return {
       marks: [...marks.values()],
-      spaces: [...own, ...spaces.values()],
-      deleted: stillGone(mine, incoming, marks, now),
+      spaces: kept,
+      deleted: stillGone(here.gone, incoming, marks, now, kept),
     };
   }
 
@@ -464,17 +494,25 @@ function stillGone(
   incoming: Restored | null,
   marks: ReadonlyMap<string, Mark>,
   now: number,
+  spaces: readonly Space[] = [],
 ): Gone[] {
+  const graves = new Map(spaces.map((space) => [graveOf(space), space]));
   return mergeGone(mine, incoming?.deleted ?? [], now).filter((one) => {
-    const mark = marks.get(one.id);
-    return !mark || outlives(one.at, mark.updatedAt);
+    const there = marks.get(one.id) ?? graves.get(one.id);
+    return !there || outlives(one.at, there.updatedAt);
   });
 }
 
 /** Whether a pass actually changed anything on this side. */
 export function changedHere(synced: Synced): boolean {
   return (
-    synced.added + synced.updated + synced.removed + synced.spacesAdded + synced.spacesMerged > 0
+    synced.added +
+      synced.updated +
+      synced.removed +
+      synced.spacesAdded +
+      synced.spacesMerged +
+      synced.spacesRemoved >
+    0
   );
 }
 

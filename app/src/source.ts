@@ -16,6 +16,7 @@ import {
   saveExtensionSpace,
   takeExtensionMarks,
   takeExtensionSpace,
+  dropExtensionSpace,
   watchExtension,
   type Met,
 } from './bridge';
@@ -150,7 +151,14 @@ const fromExtension = ({ can }: Met): LibrarySource => ({
         },
       }
     : {}),
-  ...(can.has('sync') ? { sync: extensionSync } : {}),
+  // An extension that cannot drop a space keeps it: the pass still runs.
+  ...(can.has('sync')
+    ? {
+        sync: can.has('dropSpace')
+          ? { ...extensionSync, removeSpace: dropExtensionSpace }
+          : extensionSync,
+      }
+    : {}),
   ...(can.has('open') ? { open: openInExtension } : {}),
 });
 

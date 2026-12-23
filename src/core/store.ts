@@ -445,7 +445,7 @@ export function changeSpace(id: string, change: (space: Space) => Space): Promis
   });
 }
 
-export function removeSpace(id: string): Promise<void> {
+export function removeSpace(id: string, at = Date.now()): Promise<void> {
   return serialized(async () => {
     const spaces = (await storage.getItem<Space[]>(SPACES_KEY)) ?? [];
     const going = spaces.find((space) => space.id === id);
@@ -456,7 +456,7 @@ export function removeSpace(id: string): Promise<void> {
     );
     // Written down for the same reason a highlight is: a folder still has it,
     // and would hand it back a few seconds later (sync.ts).
-    await writeGone(graveOf(going), Date.now());
+    await writeGone(graveOf(going), at);
   });
 }
 
@@ -475,12 +475,20 @@ function takeInSpaces(
 ): Promise<{ added: number; updated: number }> {
   return serialized(async () => {
     const spaces = (await storage.getItem<Space[]>(SPACES_KEY)) ?? [];
+    const gone = asked ? await loadGone() : [];
     let added = 0;
     let updated = 0;
     for (const space of incoming) {
       const at = spaces.findIndex((each) => originOf(each) === originOf(space));
       if (at === -1) {
-        spaces.push(space);
+        // One deleted here and asked back says it was touched now, which is
+        // what beats the record of deleting it that a folder may still hold.
+        const deleted = deletedAt(gone, graveOf(space));
+        spaces.push(
+          deleted === undefined
+            ? space
+            : { ...space, updatedAt: Math.max(Date.now(), deleted, space.updatedAt) },
+        );
         added++;
         continue;
       }
@@ -491,7 +499,6 @@ function takeInSpaces(
     }
     if (added + updated > 0) await storage.setItem(SPACES_KEY, spaces);
     if (asked) {
-      const gone = await loadGone();
       const kept = withoutGone(gone, incoming.map(graveOf));
       if (kept.length < gone.length) await storage.setItem(GONE_KEY, kept);
     }
@@ -518,6 +525,7 @@ export const syncStore: SyncStore = {
   saveMark: async (mark) => void (await takeIn([mark], false)),
   saveMarks: async (marks) => void (await takeIn(marks, false)),
   saveSpace: async (space) => void (await takeInSpaces([space], false)),
+  removeSpace: (id, at) => removeSpace(id, at),
   deleted: () => loadGone(),
   // The engine knows an id; this store is keyed by the page a highlight is on,
   // so the mark has to be found before it can be taken out.

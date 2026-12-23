@@ -158,9 +158,15 @@ describe('reading a backup in', () => {
     expect((await loadGone()).map((one) => one.id)).toEqual([graveOf(space)]);
     await syncOnce(disk.folder, syncStore);
     expect(await loadSpaces()).toEqual([]);
+    // The folder is told, so your other machines let it go too.
+    const told = JSON.parse(disk.text()!) as { spaces?: Space[]; deleted: { id: string }[] };
+    expect(told.spaces ?? []).toEqual([]);
+    expect(told.deleted.map((one) => one.id)).toEqual([graveOf(space)]);
 
     await importSpaces([space]);
     expect(await loadGone()).toEqual([]);
+    // Touched now, which is what beats the record the folder still holds.
+    expect((await loadSpaces())[0]!.updatedAt).toBeGreaterThan(space.updatedAt);
     await syncOnce(disk.folder, syncStore);
     expect((await loadSpaces()).map((each) => each.name)).toEqual(['Upgrade']);
   });

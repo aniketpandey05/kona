@@ -77,7 +77,7 @@ export function konaAppUrl(path = '', dev = false): string {
  * - `sync`: everything a folder pass needs, the record of deletions with it.
  * - `open`: going to a highlight and landing on the words.
  */
-export const BRIDGE_CAN = ['restore', 'sync', 'open'] as const;
+export const BRIDGE_CAN = ['restore', 'sync', 'open', 'dropSpace'] as const;
 export type BridgeCan = (typeof BRIDGE_CAN)[number];
 
 /** What a batch did here. */
@@ -112,6 +112,8 @@ export type BridgeRequest =
   | { kind: 'gone' }
   /** A deletion made somewhere else, at the time it was made there. */
   | { kind: 'removeById'; id: string; at: number }
+  /** A space deleted on another of your machines, at the time it was. */
+  | { kind: 'dropSpace'; id: string; at: number }
   /**
    * Copies out of a synced folder. Unlike `saveMark` and `saveSpace` these
    * never win over a later change that is already here.

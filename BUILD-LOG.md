@@ -2186,7 +2186,7 @@ be read back in.
 
 | | |
 | --- | --- |
-| Tests | 1,065, and 22 steps in a real Chrome |
+| Tests | 1,071, and 22 steps in a real Chrome |
 | What the product claims it can do | only what it does |
 | Needs a server, so cannot be built | an account (5), sync and what privacy means then (6), two devices disagreeing (21), everything above Free (11) |
 | Sync that does exist | through a folder you already keep in step, desktop Chrome, Edge and Brave only, and it merges by never deleting where 21 settled on the latest change winning |

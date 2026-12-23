@@ -81,6 +81,11 @@ function side(marks: Mark[] = [], spaces: Space[] = []) {
       if (at === -1) held.spaces.push(next);
       else held.spaces[at] = next;
     },
+    removeSpace: async (id, at) => {
+      const going = held.spaces.find((entry) => entry.id === id);
+      held.spaces = held.spaces.filter((entry) => entry.id !== id);
+      if (going) held.gone = mergeGone(held.gone, [{ id: graveOf(going), at }], at);
+    },
   };
   /** Delete a highlight the way the product does: gone, and written down. */
   const forget = (id: string, at: number) => void store.removeMark(id, at);
@@ -286,6 +291,25 @@ describe('a folder shared with somebody', () => {
   }
 
   const shared: Scope = { kind: 'spaces', origins: ['sp'] };
+
+  it('deletes only your own copy of a space when you delete it', async () => {
+    const disk = folder();
+    const one = side([work, alsoWork], [workspace()]);
+    const two = side([], []);
+    for (let round = 0; round < 3; round += 1) {
+      await syncOnce(disk.folder, one.store, shared);
+      await syncOnce(disk.folder, two.store, shared);
+    }
+    expect(two.held.spaces).toHaveLength(1);
+    await one.store.removeSpace!('sp', Date.now());
+    for (let round = 0; round < 3; round += 1) {
+      await syncOnce(disk.folder, one.store, shared);
+      await syncOnce(disk.folder, two.store, shared);
+    }
+    expect(one.held.spaces).toEqual([]);
+    expect(two.held.spaces).toHaveLength(1);
+    expect(readBackup(disk.contents!).spaces).toHaveLength(1);
+  });
 
   it('carries the space it was told to carry', async () => {
     const disk = folder();
@@ -727,19 +751,62 @@ describe('a space kept on two machines of your own', () => {
     expect(two.held.spaces[0]?.markIds.sort()).toEqual(['a', 'b']);
   });
 
-  it('does not hand back a space you deleted, and leaves the other machine its own', async () => {
+  it('deletes a space from your other machines when you delete it on one', async () => {
+    const disk = folder();
+    const one = side(marks, [base()]);
+    const two = side(marks, [base()]);
+    const three = side(marks, [base()]);
+    await rounds(disk, one, two, three);
+    await one.store.removeSpace!('sp', Date.now());
+    await rounds(disk, one, two, three);
+    expect(one.held.spaces).toEqual([]);
+    expect(two.held.spaces).toEqual([]);
+    expect(three.held.spaces).toEqual([]);
+    // The highlights in it are not the space, and stay.
+    expect(two.held.marks.map((each) => each.id).sort()).toEqual(['a', 'b']);
+    expect(readBackup(disk.contents!).spaces).toEqual([]);
+    const settled = disk.writes;
+    await rounds(disk, one, two, three);
+    expect(disk.writes).toBe(settled);
+  });
+
+  it('keeps a space somebody changed on another machine after it was deleted', async () => {
     const disk = folder();
     const one = side(marks, [base()]);
     const two = side(marks, [base()]);
     await rounds(disk, one, two);
-    one.held.spaces = [];
-    one.held.gone = [{ id: graveOf(base()), at: Date.now() }];
+    await one.store.removeSpace!('sp', 1_000);
+    two.held.spaces = [{ ...two.held.spaces[0]!, note: 'Still needed', updatedAt: 2_000 }];
+    await rounds(disk, two, one);
+    expect(two.held.spaces).toHaveLength(1);
+    expect(one.held.spaces.map((each) => each.note)).toEqual(['Still needed']);
+  });
+
+  it('keeps it on a machine whose library cannot delete a space', async () => {
+    const disk = folder();
+    const one = side(marks, [base()]);
+    const two = side(marks, [base()]);
+    delete two.store.removeSpace;
+    await rounds(disk, one, two);
+    await one.store.removeSpace!('sp', Date.now());
     await rounds(disk, one, two);
     expect(one.held.spaces).toEqual([]);
     expect(two.held.spaces).toHaveLength(1);
-    const settled = disk.writes;
+  });
+
+  it('lets a space that was read back in from a backup stay', async () => {
+    const disk = folder();
+    const one = side(marks, [base()]);
+    const two = side(marks, [base()]);
     await rounds(disk, one, two);
-    expect(disk.writes).toBe(settled);
+    await one.store.removeSpace!('sp', 1_000);
+    await rounds(disk, one, two);
+    // What a restore does: the record goes, and the space says it was touched now.
+    one.held.gone = [];
+    one.held.spaces = [{ ...base(), updatedAt: 2_000 }];
+    await rounds(disk, one, two);
+    expect(one.held.spaces).toHaveLength(1);
+    expect(two.held.spaces).toHaveLength(1);
   });
 
   it('moves both when the list is put in order by hand', async () => {

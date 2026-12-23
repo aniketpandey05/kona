@@ -96,8 +96,10 @@ A backup carries your pictures and your own pens too.
 
 **A folder asks what it may carry** before anything is written to it:
 everything you keep, or only the spaces you tick. A file in it that cannot be
-read is left alone and reported, and never written over. Deleting a space
-takes it off this computer only: another one using the folder keeps its copy.
+read is left alone and reported, and never written over. A space you delete
+goes from your other computers using the folder too, unless one of them
+changed it since. In a folder you share with somebody, it goes from yours
+only.
 
 **On Android, words you share into Kona stay on the phone.** They used to be
 part of the address the app asked its web host for, so the host was sent them.

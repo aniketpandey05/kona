@@ -91,8 +91,6 @@ Nothing here is started. Each needs the one above it.
   starts hears what is typed into a note. The way to close all of it is to draw the panel and
   the note in a frame served by the extension. That is a change to every in-page screen.
   The notes, the policy and the listing say it plainly until then.
-- **Deleting a space reaches this machine only.** A highlight you delete stays deleted on
-  every computer using the same folder. A space does not: the others keep theirs.
 - **Terms for the download.** The code is all rights reserved and the builds are public, so
   nothing says what somebody may do with one. `docs/enterprise.md` section 8 has the
   problem; the wording is a lawyer's job.

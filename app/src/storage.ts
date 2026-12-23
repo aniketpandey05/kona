@@ -235,11 +235,11 @@ export async function saveSpace(space: Space): Promise<void> {
   notify();
 }
 
-export async function removeSpace(id: string): Promise<void> {
+export async function removeSpace(id: string, at = Date.now()): Promise<void> {
   const going = (await loadSpaces()).find((space) => space.id === id);
   await run(SPACES, 'readwrite', (store) => store.delete(id));
   // Written down as a highlight is, since a folder would hand it back too.
-  if (going) rememberGone(graveOf(going));
+  if (going) rememberGone(graveOf(going), at);
   notify();
 }
 
@@ -251,13 +251,24 @@ export async function removeSpace(id: string): Promise<void> {
  */
 async function takeInSpaces(
   incoming: readonly Space[],
+  asked = false,
 ): Promise<{ added: number; updated: number }> {
   // By where each came from: one that was handed over has an id of its own on
   // every device, so it has to be put under the id it has here first.
   const here = new Map((await loadSpaces()).map((space) => [originOf(space), space.id]));
+  const gone = asked ? loadGone() : [];
   const took = await change(
     SPACES,
-    incoming.map((space) => ({ ...space, id: here.get(originOf(space)) ?? space.id })),
+    incoming.map((space) => {
+      const id = here.get(originOf(space));
+      if (id !== undefined) return { ...space, id };
+      // One deleted here and asked back says it was touched now, which is
+      // what beats the record of deleting it that a folder may still hold.
+      const deleted = deletedAt(gone, graveOf(space));
+      return deleted === undefined
+        ? space
+        : { ...space, updatedAt: Math.max(Date.now(), deleted, space.updatedAt) };
+    }),
     (current, next) => {
       if (!current) return next;
       const merged = mergeSpace(current, next);
@@ -272,7 +283,7 @@ async function takeInSpaces(
 export async function importSpaces(
   incoming: readonly Space[],
 ): Promise<{ added: number; updated: number }> {
-  const took = await takeInSpaces(incoming);
+  const took = await takeInSpaces(incoming, true);
   const gone = loadGone();
   const kept = withoutGone(gone, incoming.map(graveOf));
   if (kept.length < gone.length) write(GONE, kept);
@@ -397,6 +408,7 @@ export const syncStore: SyncStore = {
   saveMark: (mark) => takeMarks([mark]),
   saveMarks: (marks) => takeMarks(marks),
   saveSpace: async (space) => void (await takeInSpaces([space])),
+  removeSpace: (id, at) => removeSpace(id, at),
 };
 
 /** Copies out of the folder, which never win over a later change made here. */

@@ -213,6 +213,10 @@ export async function removeExtensionMarkById(id: string, at: number): Promise<v
   await expect({ kind: 'removeById', id, at }, 'ok', LARGE_MS);
 }
 
+export async function dropExtensionSpace(id: string, at: number): Promise<void> {
+  await expect({ kind: 'dropSpace', id, at }, 'ok', LARGE_MS);
+}
+
 export async function takeExtensionMarks(marks: readonly Mark[]): Promise<void> {
   await expect({ kind: 'takeMarks', marks: [...marks] }, 'ok', WRITING_MS);
 }

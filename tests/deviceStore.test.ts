@@ -156,6 +156,19 @@ describe('a folder pass', () => {
     await store.removeSpace(space.id);
     await syncOnce(folder, store.syncStore);
     expect(await store.loadSpaces()).toEqual([]);
+    expect(JSON.parse(folder.text!).spaces ?? []).toEqual([]);
+  });
+
+  it('lets a space read back in from a backup stay, after the folder heard it was deleted', async () => {
+    const space = createSpace('Amoebas', undefined, 100);
+    const folder = { text: null as string | null, read: async () => folder.text, write: async (next: string) => void (folder.text = next) };
+    await store.saveSpace(space);
+    await syncOnce(folder, store.syncStore);
+    await store.removeSpace(space.id);
+    await syncOnce(folder, store.syncStore);
+    await store.importSpaces([space]);
+    await syncOnce(folder, store.syncStore);
+    expect((await store.loadSpaces()).map((each) => each.name)).toEqual(['Amoebas']);
   });
 });
 

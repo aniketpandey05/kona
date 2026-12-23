@@ -30,6 +30,7 @@ export const RELEASES: readonly Release[] = [
       'Reading a backup in, and keeping a folder in step, were both working on a different library from the one on screen, and it was empty. They work on yours now.',
       'A backup carries your pictures and your own pens as well as your highlights and spaces.',
       'A folder is asked about before anything is written to it: everything you keep, or only the spaces you tick.',
+      'A space you delete goes from your other computers that use the same folder. In a folder shared with somebody else, it goes from yours only.',
       'On Android, words you share into Kona stay on the phone. They used to be part of the address asked of the web host. Open the app once before you share again.',
       'The Markdown export links each passage, not only each page.',
       'Escape closes the panel from inside it, and a highlight in it can be opened, changed and deleted from the keyboard.',
