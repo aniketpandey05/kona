@@ -143,6 +143,22 @@ export function Library({
    * is the worst version of being wrong because nothing looks broken.
    */
   const reading = useRef(0);
+
+  /**
+   * How tall the header is, for the sidebar to fit the window under it. The
+   * header wraps, and a font loading late changes it, so it is measured.
+   */
+  const frame = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const top = frame.current?.querySelector<HTMLElement>('.lib-top');
+    if (!top || typeof ResizeObserver === 'undefined') return;
+    const measure = () => frame.current?.style.setProperty('--lib-top-height', `${top.offsetHeight}px`);
+    const watching = new ResizeObserver(measure);
+    watching.observe(top);
+    measure();
+    return () => watching.disconnect();
+  }, []);
+
   /** The store would not open, which is not the same as nothing in it. */
   const [unread, setUnread] = useState(false);
 
@@ -434,7 +450,7 @@ export function Library({
     });
 
   return (
-    <div class="lib">
+    <div class="lib" ref={frame}>
       <header class="lib-top">
         <button
           type="button"
@@ -478,76 +494,80 @@ export function Library({
 
       <div class="lib-body">
         <nav class={menuOpen ? 'lib-nav lib-nav--open' : 'lib-nav'} aria-label="Library">
-          <a
-            class={
-              inList && view === 'highlights' ? 'lib-nav-item lib-nav-item--on' : 'lib-nav-item'
-            }
-            aria-current={inList && view === 'highlights' ? 'page' : undefined}
-            href="#/"
-          >
-            Highlights <span class="lib-nav-count">{notArchived(marks ?? []).length}</span>
-          </a>
-          <a
-            class={inList && view === 'archived' ? 'lib-nav-item lib-nav-item--on' : 'lib-nav-item'}
-            aria-current={inList && view === 'archived' ? 'page' : undefined}
-            href="#/archived"
-          >
-            Archived <span class="lib-nav-count">{archivedCount}</span>
-          </a>
-
-          {/* Spaces are the library's other view (3f).
-
-              A row like the two above it rather than the caption it used to
-              be. As a caption it was faint, small and capitalised, which is
-              what every dead section label on the web looks like, so the one
-              way to all of them, and therefore the only way to make a new
-              one, read as decoration. The spaces themselves sit under it as
-              what they are, which is a list inside this view. */}
-          <a
-            class={inSpaces && !openSpaceId ? 'lib-nav-item lib-nav-item--on' : 'lib-nav-item'}
-            aria-current={inSpaces && !openSpaceId ? 'page' : undefined}
-            href="#/spaces"
-          >
-            Spaces <span class="lib-nav-count">{spaces.length}</span>
-          </a>
-          {spaces.map((space) => (
+          {/* The rows that grow, spaces and tags, scroll on their own, so the
+              foot below them stays on screen however many there are. */}
+          <div class="lib-nav-rows">
             <a
               class={
-                openSpaceId === space.id
-                  ? 'lib-nav-item lib-nav-item--sub lib-nav-item--on'
-                  : 'lib-nav-item lib-nav-item--sub'
+                inList && view === 'highlights' ? 'lib-nav-item lib-nav-item--on' : 'lib-nav-item'
               }
-              key={space.id}
-              href={`#/spaces/${space.id}`}
+              aria-current={inList && view === 'highlights' ? 'page' : undefined}
+              href="#/"
             >
-              <span class="lib-nav-dot" aria-hidden="true" />
-              <span class="lib-nav-name">{space.name}</span>{' '}
-              <span class="lib-nav-count">{space.markIds.length}</span>
+              Highlights <span class="lib-nav-count">{notArchived(marks ?? []).length}</span>
             </a>
-          ))}
-
-          {/* The Main board's third nav section. A tag you added in the note
-              card had nowhere to be read back until now. */}
-          {tags.length > 0 && <p class="lib-nav-head">Tags</p>}
-          {tags.map(([each, count]) => (
-            <button
-              type="button"
-              class={
-                tag !== null && sameTag(tag, each)
-                  ? 'lib-nav-item lib-nav-item--tag lib-nav-item--on'
-                  : 'lib-nav-item lib-nav-item--tag'
-              }
-              key={each}
-              aria-pressed={tag !== null && sameTag(tag, each)}
-              onClick={() => {
-                setTag((current) => (current !== null && sameTag(current, each) ? null : each));
-                if (!inList) location.hash = '#/';
-              }}
+            <a
+              class={inList && view === 'archived' ? 'lib-nav-item lib-nav-item--on' : 'lib-nav-item'}
+              aria-current={inList && view === 'archived' ? 'page' : undefined}
+              href="#/archived"
             >
-              <span class="lib-nav-name">{each}</span>{' '}
-              <span class="lib-nav-count">{count}</span>
-            </button>
-          ))}
+              Archived <span class="lib-nav-count">{archivedCount}</span>
+            </a>
+
+            {/* Spaces are the library's other view (3f).
+
+                A row like the two above it rather than the caption it used to
+                be. As a caption it was faint, small and capitalised, which is
+                what every dead section label on the web looks like, so the one
+                way to all of them, and therefore the only way to make a new
+                one, read as decoration. The spaces themselves sit under it as
+                what they are, which is a list inside this view. */}
+            <a
+              class={inSpaces && !openSpaceId ? 'lib-nav-item lib-nav-item--on' : 'lib-nav-item'}
+              aria-current={inSpaces && !openSpaceId ? 'page' : undefined}
+              href="#/spaces"
+            >
+              Spaces <span class="lib-nav-count">{spaces.length}</span>
+            </a>
+            {spaces.map((space) => (
+              <a
+                class={
+                  openSpaceId === space.id
+                    ? 'lib-nav-item lib-nav-item--sub lib-nav-item--on'
+                    : 'lib-nav-item lib-nav-item--sub'
+                }
+                key={space.id}
+                href={`#/spaces/${space.id}`}
+              >
+                <span class="lib-nav-dot" aria-hidden="true" />
+                <span class="lib-nav-name">{space.name}</span>{' '}
+                <span class="lib-nav-count">{space.markIds.length}</span>
+              </a>
+            ))}
+
+            {/* The Main board's third nav section. A tag you added in the note
+                card had nowhere to be read back until now. */}
+            {tags.length > 0 && <p class="lib-nav-head">Tags</p>}
+            {tags.map(([each, count]) => (
+              <button
+                type="button"
+                class={
+                  tag !== null && sameTag(tag, each)
+                    ? 'lib-nav-item lib-nav-item--tag lib-nav-item--on'
+                    : 'lib-nav-item lib-nav-item--tag'
+                }
+                key={each}
+                aria-pressed={tag !== null && sameTag(tag, each)}
+                onClick={() => {
+                  setTag((current) => (current !== null && sameTag(current, each) ? null : each));
+                  if (!inList) location.hash = '#/';
+                }}
+              >
+                <span class="lib-nav-name">{each}</span>{' '}
+                <span class="lib-nav-count">{count}</span>
+              </button>
+            ))}
+          </div>
 
           <div class="lib-nav-foot">
             {/* Pens sits at the foot, where the boards put it: it is a thing

@@ -609,6 +609,39 @@
   .lib-top {
     padding-left: calc(var(--kona-space-16) + var(--kona-space-12));
   }
+
+  /*
+   * The sidebar keeps to the window, and its foot with it.
+   *
+   * It was as tall as its rows, so with enough spaces and tags Pens and
+   * Settings were a scroll down the whole page away. Now it stays put while
+   * the list beside it scrolls, and only its middle, the part that grows,
+   * scrolls inside it. It fits the window under the header, and once the
+   * header has gone up out of sight it ends that far short of the bottom,
+   * which is a gap at the foot rather than a foot out of reach.
+   */
+  .lib-nav {
+    position: sticky;
+    top: 0;
+    align-self: flex-start;
+    max-height: calc(100vh - var(--lib-top-height, 0px));
+    max-height: calc(100dvh - var(--lib-top-height, 0px));
+  }
+
+  .lib-nav-rows {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    /* Room for the focus ring, which the scrolling would otherwise cut. */
+    margin: -4px;
+    padding: 4px;
+  }
+
+  .lib-nav-foot {
+    flex-shrink: 0;
+  }
 }
 
 @media (max-width: 839px) {
