@@ -149,7 +149,9 @@ describe('a folder pass', () => {
   });
 
   it('leaves a deleted space deleted', async () => {
-    const space = createSpace('Amoebas');
+    // Made a while ago. Made in the same millisecond as it is deleted, the
+    // deletion is not later than it, and a tie goes to the copy.
+    const space = createSpace('Amoebas', undefined, 100);
     const folder = { text: null as string | null, read: async () => folder.text, write: async (next: string) => void (folder.text = next) };
     await store.saveSpace(space);
     await syncOnce(folder, store.syncStore);
